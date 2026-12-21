@@ -18,24 +18,9 @@ ReelEvo（原 Pocket Evo 扩展）为 PT 站点提供统一的接入、管理、
 - `scripts/sync-version.mjs`：同步 `VERSION` 到 `package.json`、各端 `manifest*.json` 与 Xcode 工程。
 - `scripts/build-safari.mjs`：构建并核验 macOS Safari Release 产物。
 
-## 统一构建与发版流程
-
-1. 修改根目录 `VERSION`。
-2. 同步版本号并构建前端扩展：
-   ```bash
-   node scripts/sync-version.mjs
-   npm ci
-   npm run build
-   ```
-3. 同步扩展构建产物到 Safari 资源目录并构建 macOS App：
-   ```bash
-   node scripts/build-safari.mjs
-   ```
-4. 将 Chrome/Edge zip 与 macOS Safari zip 一起上传到同一个 GitHub Release。
-
 ## 历史仓库说明
 
-- 原 `chdshitou/pocket-evo-safari` 与 `chdshitou/pocket-evo-chrome` 已合并至本仓库并设为只读归档。
+- 原 `chdshitou/pocket-evo-safari` 与 `chdshitou/pocket-evo-chrome` 已合并至本仓库。
 
 ## 致谢
 
