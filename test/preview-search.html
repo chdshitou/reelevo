@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pocket Evo 聚合搜索 · 列表版预览</title>
+  <style>
+    body { margin: 0; background: var(--background); }
+    #app { width: 100%; }
+  </style>
+</head>
+<body>
+  <main id="app"></main>
+  <script type="module">
+    import '../src/window/styles.css';
+    import { renderWindow } from '../src/window/render.ts';
+    import { createWindowState } from '../src/window/state.ts';
+
+    const params = new URLSearchParams(location.search);
+    const width = Number(params.get('w') || 1180);
+    document.documentElement.style.setProperty('--preview-width', `${width}px`);
+    const shell = document.querySelector('#app');
+    shell.style.width = `${width}px`;
+    shell.style.margin = '0 auto';
+
+    const poster = (label, from, to) => `data:image/svg+xml,${encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="450" viewBox="0 0 300 450">
+        <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient></defs>
+        <rect width="300" height="450" fill="url(#g)"/>
+        <text x="150" y="230" font-family="PingFang SC, sans-serif" font-size="34" font-weight="700"
+          fill="#ffffff" text-anchor="middle">${label}</text>
+      </svg>`)}`;
+
+    const avatar = (from, to, label) => `data:image/svg+xml,${encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+        <defs><linearGradient id="a" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient></defs>
+        <rect width="120" height="120" rx="60" fill="url(#a)"/>
+        <text x="60" y="72" font-family="PingFang SC, sans-serif" font-size="42" font-weight="700"
+          fill="#ffffff" text-anchor="middle">${label}</text>
+      </svg>`)}`;
+
+    const state = createWindowState();
+    state.section = 'search';
+    state.searchKeyword = '八仙';
+    state.searchHistory = ['八仙', '沙丘2', 'Vintage.Porn.2019'];
+    state.searchFiltersOpen = false;
+    state.tmdbKey = 'preview';
+    const releases = (siteName, siteId, items) => items.map((item, index) => ({
+      siteId, siteName,
+      title: `Eight.Immortals.2026.${item.quality}.WEB-DL${index ? '.Proper' : ''}-${siteName.replace(/\W/g, '')}`,
+      link: `https://pt.example.com/details.php?id=${siteId}-${index}`,
+      size: item.size, seeders: item.seeders, leechers: item.leechers,
+      resolution: item.resolution, source: 'WEB-DL', subtitle: '中英字幕', group: 'UBWEB',
+      subtitleText: item.subtitle,
+    }));
+    state.searchHits = [
+      // 1) 一部影片、4 个站点、每站多个版本 → 影片信息只出现一次，资源按站点聚合成块
+      ...releases('CHDBits', 's1', [
+        { quality: '2160p.60Fps.DoVi.H265.10bit.DTS5.1', resolution: '2160p', size: '18.62 GiB', seeders: '128', leechers: '18', subtitle: '八仙 【4K蓝光原盘】【国语音轨】【简繁英中文字幕】' },
+        { quality: '1080p.H264.AAC2.0', resolution: '1080p', size: '9.31 GiB', seeders: '96', leechers: '31', subtitle: '八仙 【1080P高清】【简繁中文字幕】' },
+        { quality: '720p.H264.AAC2.0', resolution: '720p', size: '4.12 GiB', seeders: '44', leechers: '12', subtitle: '八仙 【720P】【中文字幕】' },
+      ]),
+      ...releases('M-Team - TP', 's2', [
+        { quality: '2160p.60Fps.MAXPLUS.H265.10bit.DDP5.1', resolution: '2160p', size: '25.07 GiB', seeders: '4', leechers: '1', subtitle: '八仙 【2160P】【杜比视界】【国配音轨】' },
+        { quality: '1080p.WEB-DL', resolution: '1080p', size: '7.84 GiB', seeders: '36', leechers: '7', subtitle: '八仙 【1080P】【中英字幕】' },
+      ]),
+      ...releases('HD-Torrents', 's3', [
+        { quality: '1080p.BluRay.x264', resolution: '1080p', size: '12.40 GiB', seeders: '61', leechers: '9', subtitle: 'Eight.Immortals.2026.1080p.BluRay 中英字幕' },
+      ]),
+      ...releases('PassThePopcorn', 's4', [
+        { quality: '2160p.UHD.BluRay.DoVi.HDR.x265', resolution: '2160p', size: '42.18 GiB', seeders: '210', leechers: '36', subtitle: 'Eight.Immortals.2026.UHD.BluRay 原盘中字' },
+      ]),
+      // 影片级信息（水合后由豆瓣/TMDB 补齐，同影片各站共享）
+      ...['s1', 's2', 's3', 's4'].flatMap((siteId) => state.searchHits.filter((item) => item.siteId === siteId)),
+      // 2) 单站、无海报、无评分
+      {
+        siteId: 's9', siteName: '北洋园PT', title: 'Vintage.Porn.2019.1080p.BluRay.x264-GROUP',
+        link: 'https://pt.example.com/details.php?id=9',
+        size: '7.84 GiB', seeders: '36', leechers: '7',
+        resolution: '1080p', source: 'Blu-Ray', subtitle: '中文字幕', group: 'GROUPMK',
+        subtitleText: 'Vintage.Porn.2019.1080p.BluRay.x264-GROUP 【独家译制】',
+      },
+      // 3) 剧集：同季的单集合并
+      {
+        siteId: 's10', siteName: 'SpringSunday', title: 'The.Agency.S02E04.2026.1080p.WEB-DL-GROUP',
+        link: 'https://pt.example.com/details.php?id=10',
+        size: '2.05 GiB', seeders: '212', leechers: '44',
+        resolution: '1080p', source: 'WEB-DL', subtitle: '特效字幕', group: 'GROUP',
+        subtitleText: '中央情报局 第二季 第4集',
+        posterUrl: poster('中央情报局', '#3a1b4a', '#6e0d3a'),
+        imdbId: 'tt11042242', imdbRating: '7.9', imdbVotes: '42,190',
+        doubanId: '35190085', doubanRating: '8.4', doubanVotes: '3,206',
+        titleZh: '中央情报局', titleOriginal: 'The Agency', year: '2026', mediaType: 'tv', season: 2, episode: 4,
+        genres: '剧情/惊悚/动作/悬疑/犯罪/冒险',
+        overview: 'CIA 内部一场关于「谁有权限按下按钮」的博弈。',
+      },
+      // 4) 水合中
+      {
+        siteId: 's11', siteName: 'GazelleGames', title: 'Broken.Stones.2026.1080p.WEB-DL-GROUP',
+        link: 'https://pt.example.com/details.php?id=11',
+      },
+    ];
+    // 给第一部影片补影片级信息（同一 doubanId 让中英文片名的站点也并进来）
+    for (const item of state.searchHits) {
+      if (item.siteId === 's1' || item.siteId === 's2' || item.siteId === 's3' || item.siteId === 's4') {
+        Object.assign(item, {
+          posterUrl: poster('八仙', '#1b2a4a', '#0d6e6e'),
+          imdbId: 'tt32023380', imdbRating: '6.4', imdbVotes: '1,204',
+          doubanId: '37236410', doubanRating: '7.2', doubanVotes: '12,846',
+          externalRatings: {
+            rt: { critics: 93, audience: 96, url: 'https://www.rottentomatoes.com/m/eight_immortals' },
+            mtc: { critic: 74, user: 8.1, url: 'https://www.metacritic.com/movie/eight-immortals/' },
+            lbx: { rating: 4.2, url: 'https://letterboxd.com/film/eight-immortals/' },
+          },
+          titleZh: '八仙', year: '2026', mediaType: 'movie',
+          titleOriginal: 'Eight Immortals',
+          casts: [
+            { name: '布拉德·皮特', nameEn: 'Brad Pitt', role: '吕洞宾', avatar: avatar('#1b2a4a', '#0d6e6e', '皮') },
+            { name: 'J·K·西蒙斯', nameEn: 'J.K. Simmons', role: '铁拐李', avatar: avatar('#0d6e6e', '#1b2a4a', 'Simmons') },
+            { name: '赵涛', nameEn: 'Zhao Tao', avatar: avatar('#6e0d3a', '#3a1b4a', '涛') },
+            { name: '梁朝伟', nameEn: 'Tony Leung', role: '汉钟离', avatar: avatar('#3a1b4a', '#6e0d3a', '伟') },
+            { name: '张曼玉', nameEn: 'Maggie Cheung', role: '何仙姑' },
+            { name: '王千源', nameEn: 'Wang Qianyuan', role: '张果老' },
+          ],
+          genres: '剧情/喜剧/动作/奇幻',
+          overview: '民国年间，八个身怀绝技的江湖奇人因一场突如其来的浩劫被迫聚首。他们本是各自为政的散仙，有的贪杯、有的好赌、有的胆小如鼠，却在寻找失落法器的路上逐渐读懂「侠」字的意义。影片以荒诞喜剧的笔法写尽人情冷暖，也在关键时刻给出了毫不含糊的悲壮。',
+        });
+      }
+    }
+    state.mediaBusy = ['https://pt.example.com/details.php?id=11'];
+    // 逐站检索概况：有命中的站可点选筛选（与筛选栏「站点」多选联动）
+    state.searchOutcomes = [
+      { siteId: 's1', hits: 3, error: null },
+      { siteId: 's2', hits: 2, error: null },
+      { siteId: 's3', hits: 1, error: null },
+      { siteId: 's4', hits: 1, error: null },
+      { siteId: 's5', hits: 0, error: null },
+      { siteId: 's6', hits: 0, error: 'HTTP 403' },
+    ];
+    state.mediaCandidateKeyword = '八仙';
+    state.mediaCandidates = [
+      { doubanId: '37236410', title: '八仙', originalTitle: 'Eight Immortals', year: '2026', rating: '7.2', genres: '', overview: '', posterUrl: poster('八仙', '#1b2a4a', '#0d6e6e') },
+      { doubanId: '1292222', title: '八仙饭店之人肉叉烧包', originalTitle: 'The Untold Story', year: '1993', rating: '7.1', genres: '', overview: '', posterUrl: poster('八仙饭店', '#6e0d3a', '#3a1b4a') },
+      { doubanId: '35190085', title: '超级骑警3', originalTitle: 'Super Troopers 3', year: '2026', rating: '6.6', genres: '', overview: '' },
+    ];
+    state.ready = true;
+
+    const theme = params.get('theme') || 'light';
+    document.documentElement.dataset.theme = theme;
+    renderWindow(shell, state);
+  </script>
+</body>
+</html>

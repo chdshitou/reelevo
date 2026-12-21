@@ -1,0 +1,91 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Bibliotik</title></head><body>
+        imageBtnPrev: '/static/lightbox/lightbox-btn-prev.gif',
+        imageBtnNext: '/static/lightbox/lightbox-btn-next.gif',
+        imageBlank: '/static/lightbox/lightbox-blank.gif'
+       });
+
+       $('form').disableOnSubmit();
+
+       $('time').attr('title', function() {
+        return new Date($(this).attr('datetime')).toLocaleString();
+       });
+
+       // Rewrite legacy links as relative links
+       $('a[href*="bibliotik.org"]').attr('href', function(idx, href){
+           return (href||$(this).attr('href')).replace(/^https?:\/\/(www\.)?bibliotik.org/i, '');
+       });
+
+       // Rewrite forum links to remove page #
+       $('a[href*="#post-"]').attr('href', function(idx, href){
+           return (href||$(this).attr('href')).replace(/^(https?:\/\/(www\.)?bibliotik.me)(\/forums\/\d+\/\d+)\/?[?]page=\d+#post-/i, '$3/');
+       });
+
+    });
+    </script>
+</head>
+<body>
+
+<div id="superwrap">
+<div id="headerwrap">
+<div id="pre_header">
+    <ul id="pre_header_status">
+        <li><a href="/users/34089">chdshitou</a> (Elite)</li>
+    	<li><a href="/settings">Settings</a></li>
+        <li><a href="/logout?authkey=dfcff4e06dfa4dcf824da1a9b64e1b67f7320c1e">Log Out</a></li>
+		<li>Up: 91.35 GiB,</li>
+        <li>Down: 65.59 GiB,</li>
+        <li>			Ratio: 
+						1.393,</li>
+		<li>Required: 0.0 (Exempt!)</li>
+			    </ul>
+    
+    <ul id="pre_header_nav">
+       
+        <li><a href="/invites">Invites</a>
+							(4)
+			</li>
+				<li>			<a href="/conversations">Conversations</a>
+			</li>
+        <li><a href="/notifications">Notifications</a></li>
+        <li><a href="/bookmarks">Bookmarks</a></li>
+        <li><a href="/uploads">Uploads</a></li>
+    </ul>
+</div>
+
+<div id="header">
+    <div id="header_top">
+        <a href="/"><span id="header_logo"></span></a>
+
+				
+        <span id="header_notifications">
+			        	        </span>
+    </div>
+    <div id="header_nav">
+
+</a></li>
+			<li><a href="/rules/naming-conventions">Naming</a></li>
+			<li><a href="/rules/requests">Requests</a></li>
+			<li><a href="/rules/tagging">Tagging</a></li>
+			<li><a href="/rules/ratio">Ratio</a></li>
+        </ul>
+    </div>
+    <div id="help">
+        <h4>Help:</h4>
+		<ul>
+			<li><a href="/tutorials">Tutorials</a></li>
+			<li><a href="/help/contact">Contact</a></li>
+			<li><a href="/help/classes">User Classes</a></li>
+			<li><a href="/help/searching">Searching</a></li>
+			<li><a href="/help/editor">Text Formatting</a></li>
+			<li><a href="/help/clients">Allowed Clients</a></li>
+			<li><a href="/help/ports">Blacklisted Ports</a></li>
+		</ul>
+	</div>
+</div>
+
+
+</div> <!-- End #footer -->
+
+</div> <!-- End #superwrap -->
+<script src='/static/toggle-display.js?1677726112'></script
+</body></html>

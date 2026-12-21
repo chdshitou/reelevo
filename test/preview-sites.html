@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pocket Evo 站点列表 · 预览</title>
+</head>
+<body>
+  <main id="app"></main>
+  <script type="module">
+    import '../src/window/styles.css';
+    import { renderWindow } from '../src/window/render.ts';
+    import { createWindowState } from '../src/window/state.ts';
+
+    const params = new URLSearchParams(location.search);
+    const width = Number(params.get('w') || 760);
+    const shell = document.querySelector('#app');
+    shell.style.width = `${width}px`;
+    shell.style.margin = '0 auto';
+
+    const state = createWindowState();
+    state.ready = true;
+    // ?section=settings&settings=search 预览搜索性能面板；?tab=read 预览一键读取
+    state.section = params.get('section') || 'sites';
+    state.sitesTab = params.get('tab') || 'list';
+    state.settingsTab = params.get('settings') || 'search';
+    // ?perf=changed 预览「已修改 N 项」的恢复默认状态
+    if (params.get('perf') === 'changed') {
+      state.searchPerf = { ...state.searchPerf, siteConcurrency: 6, hydrateGroupLimit: 20 };
+    }
+    const kinds = ['nexusphp', 'unit3d', 'gazelle', 'mteam', 'xbtit'];
+    state.sites = Array.from({ length: 12 }, (_, i) => ({
+      id: `s${i}`,
+      name: `示例 PT 站点 ${i + 1} 长名称测试`,
+      address: `https://pt${i + 1}.example.com`,
+      enabled: i % 3 !== 0,
+      architecture: kinds[i % kinds.length],
+      scheme: i % 3,
+      cookie: i % 2 ? 'uid=42; pass=secret-session-value' : '',
+      passkey: i % 2 ? '' : 'passkey-value',
+      pages: [{ name: '种子列表', path: '/torrents.php', tags: null, selected: true }],
+      tags: i % 2 ? ['电影', '综合'] : null,
+      stats: i % 4 === 0 ? null : {
+        uploaded: '12.5 TB', downloaded: '3.2 TB', ratio: '3.9', seedingCount: 42,
+        seedingVolume: '1.8 TB', level: 'Power User', bonus: 12345,
+      },
+      createdAt: Date.now() - i * 86400000,
+      lastRead: i % 3 === 0 ? { ok: true, message: '读取成功', at: Date.now() } : null,
+    }));
+    renderWindow(shell, state);
+
+    // 布局诊断：输出关键容器的滚动度量
+    const metrics = {};
+    const pick = (sel) => document.querySelector(sel);
+    for (const sel of ['.win-shell', '.win-content', '.site-table-wrap', '.site-table', '.subpanel']) {
+      const el = pick(sel);
+      if (el) metrics[sel] = { client: el.clientWidth, scroll: el.scrollWidth };
+    }
+    window.__metrics = metrics;
+    document.title = `METRICS ${JSON.stringify(metrics)}`;
+  </script>
+</body>
+</html>

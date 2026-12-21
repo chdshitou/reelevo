@@ -1,0 +1,8 @@
+node_modules/
+dist/
+Build/
+*.zip
+*.ipa
+.DS_Store
+DerivedData/
+xcuserdata/

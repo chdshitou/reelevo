@@ -1,0 +1,624 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><title>资源 - Blutopia</title></head>
+<body>
+<header>
+  <ul class="top-nav__ratio-bar">
+    <li class="ratio-bar__uploaded" title="上传"><a href="https://blutopia.cc/users/chdshitou/uploads">5.88 TiB</a></li>
+    <li class="ratio-bar__downloaded" title="下载">1.1 GiB</li>
+    <li class="ratio-bar__seeding" title="做种">0</li>
+    <li class="ratio-bar__ratio" title="分享率">5455.83</li>
+    <li class="ratio-bar__buffer" title="额度">1.00 TiB</li>
+    <li class="ratio-bar__tokens" title="免费令">120</li>
+    <a class="top-nav__username--highresolution" href="https://blutopia.cc/users/chdshitou">chdshitou</a>
+  </ul>
+  <script nonce="x">JSON.parse('[{\u0022label\u0022:\u0022ratio\u0022}]')</script>
+</header>
+<main class="page__torrent--index">
+<div wire:snapshot="{&quot;data&quot;:{&quot;name&quot;:&quot;&quot;,&quot;driver&quot;:&quot;meilisearch&quot;,&quot;perPage&quot;:25}}" wire:effects="{&quot;url&quot;:{&quot;name&quot;:{&quot;use&quot;:&quot;push&quot;}}}"></div>
+<script>navigateToFirstResult(){ window.location.href = `/torrents?name=${encodeURIComponent(this.searchText)}`; }</script>
+<table class="data-table">
+                        <thead>
+                            <tr
+                                class="torrent-search--list__no-poster-headers"
+                            >
+                                <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+                                <th class="torrent-search--list__format-header">Format</th>
+                                <th
+                                    class="torrent-search--list__name-header"
+                                    wire:click="sortBy('name')"
+                                    role="columnheader button"
+                                >
+                                    名称
+                                    <!--[if BLOCK]><![endif]-->    <i class="fa-sharp fas fa-sort" style="opacity: 0.35"></i>
+<!--[if ENDBLOCK]><![endif]-->                                </th>
+                                <th class="torrent-search--list__actions-header">
+                                    操作
+                                </th>
+                                <th
+                                    class="torrent-search--list__ratings-header"
+                                    wire:click="sortBy('rating')"
+                                    role="columnheader button"
+                                >
+                                    评分
+                                    <!--[if BLOCK]><![endif]-->    <i class="fa-sharp fas fa-sort" style="opacity: 0.35"></i>
+<!--[if ENDBLOCK]><![endif]-->                                </th>
+                                <th
+                                    class="torrent-search--list__size-header"
+                                    wire:click="sortBy('size')"
+                                    role="columnheader button"
+                                >
+                                    体积
+                                    <!--[if BLOCK]><![endif]-->    <i class="fa-sharp fas fa-sort" style="opacity: 0.35"></i>
+<!--[if ENDBLOCK]><![endif]-->                                </th>
+                                <th
+                                    class="torrent-search--list__seeders-header"
+                                    wire:click="sortBy('seeders')"
+                                    role="columnheader button"
+                                    title="做种"
+                                >
+                                    <i class="fas fa-arrow-alt-circle-up"></i>
+                                    <!--[if BLOCK]><![endif]-->    <i class="fa-sharp fas fa-sort" style="opacity: 0.35"></i>
+<!--[if ENDBLOCK]><![endif]-->                                </th>
+                                <th
+                                    class="torrent-search--list__leechers-header"
+                                    wire:click="sortBy('leechers')"
+                                    role="columnheader button"
+                                    title="吸血鬼"
+                                >
+                                    <i class="fas fa-arrow-alt-circle-down"></i>
+                                    <!--[if BLOCK]><![endif]-->    <i class="fa-sharp fas fa-sort" style="opacity: 0.35"></i>
+<!--[if ENDBLOCK]><![endif]-->                                </th>
+                                <th
+                                    class="torrent-search--list__completed-header"
+                                    wire:click="sortBy('times_completed')"
+                                    role="columnheader button"
+                                    title="完成"
+                                >
+                                    <i class="fas fa-check-circle"></i>
+                                    <!--[if BLOCK]><![endif]-->    <i class="fa-sharp fas fa-sort" style="opacity: 0.35"></i>
+<!--[if ENDBLOCK]><![endif]-->                                </th>
+                                <th
+                                    class="torrent-search--list__age-header"
+                                    wire:click="sortBy('created_at')"
+                                    role="columnheader button"
+                                >
+                                    时间
+                                    <!--[if BLOCK]><![endif]-->    <i class="fa-sharp fas fa-sort" style="opacity: 0.35"></i>
+<!--[if ENDBLOCK]><![endif]-->                                </th>
+                            </tr>
+                        </thead><table class="data-table">
+                        <thead>
+                            <tr
+                                class="torrent-search--list__no-poster-headers"
+                            >
+                                <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+                                <th class="torrent-search--list__format-header">Format</th>
+                                <th
+                                    class="torrent-search--list__name-header"
+                                    wire:click="sortBy('name')"
+                                    role="columnheader button"
+                                >
+                                    名称
+                                    <!--[if BLOCK]><![endif]-->    <i class="fa-sharp fas fa-sort" style="opacity: 0.35"></i>
+<!--[if ENDBLOCK]><![endif]-->                                </th>
+                                <th class="torrent-search--list__actions-header">
+                                    操作
+                                </th>
+                                <th
+                                    class="torrent-search--list__ratings-header"
+                                    wire:click="sortBy('rating')"
+                                    role="columnheader button"
+                                >
+                                    评分
+                                    <!--[if BLOCK]><![endif]-->    <i class="fa-sharp fas fa-sort" style="opacity: 0.35"></i>
+<!--[if ENDBLOCK]><![endif]-->                                </th>
+                                <th
+                                    class="torrent-search--list__size-header"
+                                    wire:click="sortBy('size')"
+                                    role="columnheader button"
+                                >
+                                    体积
+                                    <!--[if BLOCK]><![endif]-->    <i class="fa-sharp fas fa-sort" style="opacity: 0.35"></i>
+<!--[if ENDBLOCK]><![endif]-->                                </th>
+                                <th
+                                    class="torrent-search--list__seeders-header"
+                                    wire:click="sortBy('seeders')"
+                                    role="columnheader button"
+                                    title="做种"
+                                >
+                                    <i class="fas fa-arrow-alt-circle-up"></i>
+                                    <!--[if BLOCK]><![endif]-->    <i class="fa-sharp fas fa-sort" style="opacity: 0.35"></i>
+<!--[if ENDBLOCK]><![endif]-->                                </th>
+                                <th
+                                    class="torrent-search--list__leechers-header"
+                                    wire:click="sortBy('leechers')"
+                                    role="columnheader button"
+                                    title="吸血鬼"
+                                >
+                                    <i class="fas fa-arrow-alt-circle-down"></i>
+                                    <!--[if BLOCK]><![endif]-->    <i class="fa-sharp fas fa-sort" style="opacity: 0.35"></i>
+<!--[if ENDBLOCK]><![endif]-->                                </th>
+                                <th
+                                    class="torrent-search--list__completed-header"
+                                    wire:click="sortBy('times_completed')"
+                                    role="columnheader button"
+                                    title="完成"
+                                >
+                                    <i class="fas fa-check-circle"></i>
+                                    <!--[if BLOCK]><![endif]-->    <i class="fa-sharp fas fa-sort" style="opacity: 0.35"></i>
+<!--[if ENDBLOCK]><![endif]-->                                </th>
+                                <th
+                                    class="torrent-search--list__age-header"
+                                    wire:click="sortBy('created_at')"
+                                    role="columnheader button"
+                                >
+                                    时间
+                                    <!--[if BLOCK]><![endif]-->    <i class="fa-sharp fas fa-sort" style="opacity: 0.35"></i>
+<!--[if ENDBLOCK]><![endif]-->                                </th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!--[if BLOCK]><![endif]-->                                <tr
+    class="torrent-search--list__no-poster-row torrent-search--list__sticky-row"
+    data-torrent-id="410580"
+    data-igdb-id=""
+    data-imdb-id="33764258"
+    data-tmdb-id=""
+    data-tvdb-id=""
+    data-mal-id=""
+    data-category-id="1"
+    data-type-id="12"
+    data-resolution-id="2"
+    wire:key="torrent-search-row-410580"
+>
+    <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+    <td class="torrent-search--list__format">
+        <div>
+            <div class="torrent-search--list__category">
+                <!--[if BLOCK]><![endif]-->                    <img
+                        src="https://blutopia.cc/authenticated-images/category-images/1"
+                        title="Movie 种子"
+                        alt="Movie"
+                        loading="lazy"
+                        style="height: 32px; padding-top: 1px;"
+                    />
+                <!--[if ENDBLOCK]><![endif]-->            </div>
+            <div class="torrent-search--list__resolution-and-type">
+                <!--[if BLOCK]><![endif]-->                    <span class="torrent-search--list__resolution">
+                        1080p
+                    </span>
+                <!--[if ENDBLOCK]><![endif]-->
+                <span class="torrent-search--list__type">
+                    Encode
+                </span>
+            </div>
+        </div>
+    </td>
+    <td class="torrent-search--list__overview">
+        <div>
+            <a
+                class="torrent-search--list__name"
+                href="https://blutopia.cc/torrents/410580"
+            >
+                The Odyssey 2026 1080p BluRay DD+ 5.1 x264-ZoroSenpai
+            </a>
+            <!--[if BLOCK]><![endif]-->    <span
+        class="user-tag torrent-search--list__uploader"
+                    style="background-image: none;" class="torrent-search--list__uploader"
+            >
+        <a
+            class="user-tag__link fa-sharp fas fa-badge-check"
+            href="https://blutopia.cc/users/Roronoa_Zoro"
+            style="color: #15B097"
+            title="Torrent Moderator"
+        >
+            Roronoa_Zoro
+        </a>
+        <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+        <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+        <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+        
+    </span>
+<!--[if ENDBLOCK]><![endif]-->            <span class="torrent-icons">
+    <!--[if BLOCK]><![endif]-->        <a href="https://blutopia.cc/torrents/410580#comments">
+            <!--[if BLOCK]><![endif]-->                <i
+                    class="fa-sharp fas fa-comment-alt-plus torrent-icons__comments"
+                    title="来做第一个评论的人吧"
+                ></i>
+            <!--[if ENDBLOCK]><![endif]-->        </a>
+    <!--[if ENDBLOCK]><![endif]-->
+    <!--[if BLOCK]><![endif]-->        <i
+            class="fa-sharp fas fa-magic torrent-icons__internal"
+            title="内部组发布"
+        ></i>
+    <!--[if ENDBLOCK]><![endif]-->
+    <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+    
+    <!--[if BLOCK]><![endif]-->        <i
+            class="fa-sharp fas fa-award-simple torrent-icons__featured"
+            title="Currently:
+精选 - 100% 免费 + 双倍上传收益
+
+After feature expires:
+100% 免费"
+        ></i>
+    <!--[if ENDBLOCK]><![endif]-->
+    <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+    <!--[if BLOCK]><![endif]-->        <i
+            class="fa-sharp fas fa-thumbtack torrent-icons__sticky"
+            title="置顶"
+        ></i>
+    <!--[if ENDBLOCK]><![endif]-->
+    <!--[if BLOCK]><![endif]-->        <i
+            class="fa-sharp fas fa-bolt-lightning torrent-icons__highspeed"
+            title="高速"
+        ></i>
+    <!--[if ENDBLOCK]><![endif]-->
+    <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+    <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></span>
+        </div>
+    </td>
+    <td class="torrent-search--list__buttons">
+        <div>
+            <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+            <button
+                class="form__standard-icon-button"
+                x-data="bookmark(410580, false)"
+                x-bind="button"
+            >
+                <i class="fa-sharp fas" x-bind="icon"></i>
+            </button>
+
+            <!--[if BLOCK]><![endif]-->                <a
+                    class="torrent-search--list__file form__standard-icon-button"
+                    href="https://blutopia.cc/torrents/download/410580"
+                    title="下载"
+                >
+                    <i class="fa-sharp fas fa-download"></i>
+                </a>
+            <!--[if ENDBLOCK]><![endif]-->            <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->        </div>
+    </td>
+
+    <!--[if BLOCK]><![endif]-->        <td class="torrent-search--list__rating" title="4371 votes">
+            <span class="text-success">
+                80%
+            </span>
+        </td>
+    <!--[if ENDBLOCK]><![endif]-->    <td class="torrent-search--list__size">
+        <span>21.1 GiB</span>
+    </td>
+    <td
+        class="torrent-search--list__seeders"
+            >
+        <a class="torrent__seeder-count" href="https://blutopia.cc/torrents/410580/peers">
+            288
+        </a>
+    </td>
+    <td
+        class="torrent-search--list__leechers"
+            >
+        <a class="torrent__leecher-count" href="https://blutopia.cc/torrents/410580/peers">
+            1
+        </a>
+    </td>
+    <td
+        class="torrent-search--list__completed"
+            >
+        <a
+            class="torrent__times-completed-count"
+            href="https://blutopia.cc/torrents/410580/history"
+        >
+            116
+        </a>
+    </td>
+    <td class="torrent-search--list__age">
+        <time datetime="2026-11-07 10:46:19" title="2026-11-07 10:46:19">
+            14 小时前
+        </time>
+    </td>
+</tr>
+                                                            <tr
+    class="torrent-search--list__no-poster-row torrent-search--list__sticky-row"
+    data-torrent-id="410508"
+    data-igdb-id=""
+    data-imdb-id="1587278"
+    data-tmdb-id=""
+    data-tvdb-id=""
+    data-mal-id=""
+    data-category-id="1"
+    data-type-id="1"
+    data-resolution-id="2"
+    wire:key="torrent-search-row-410508"
+>
+    <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+    <td class="torrent-search--list__format">
+        <div>
+            <div class="torrent-search--list__category">
+                <!--[if BLOCK]><![endif]-->                    <img
+                        src="https://blutopia.cc/authenticated-images/category-images/1"
+                        title="Movie 种子"
+                        alt="Movie"
+                        loading="lazy"
+                        style="height: 32px; padding-top: 1px;"
+                    />
+                <!--[if ENDBLOCK]><![endif]-->            </div>
+            <div class="torrent-search--list__resolution-and-type">
+                <!--[if BLOCK]><![endif]-->                    <span class="torrent-search--list__resolution">
+                        1080p
+                    </span>
+                <!--[if ENDBLOCK]><![endif]-->
+                <span class="torrent-search--list__type">
+                    Full Disc
+                </span>
+            </div>
+        </div>
+    </td>
+    <td class="torrent-search--list__overview">
+        <div>
+            <a
+                class="torrent-search--list__name"
+                href="https://blutopia.cc/torrents/410508"
+            >
+                South Solitary 2010 1080p AUS Blu-ray AVC DTS-HD MA 5.1-Tux
+            </a>
+            <!--[if BLOCK]><![endif]-->    <span
+        class="user-tag torrent-search--list__uploader"
+                    style="background-image: none;" class="torrent-search--list__uploader"
+            >
+        <a
+            class="user-tag__link fa-sharp fas fa-wand-magic-sparkles"
+            href="https://blutopia.cc/users/Tux"
+            style="color: #BAAF92"
+            title="Internal"
+        >
+            Tux
+        </a>
+        <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+        <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+        <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+        
+    </span>
+<!--[if ENDBLOCK]><![endif]-->            <span class="torrent-icons">
+    <!--[if BLOCK]><![endif]-->        <a href="https://blutopia.cc/torrents/410508#comments">
+            <!--[if BLOCK]><![endif]-->                <i
+                    class="fa-sharp fas fa-comment-alt-plus torrent-icons__comments"
+                    title="来做第一个评论的人吧"
+                ></i>
+            <!--[if ENDBLOCK]><![endif]-->        </a>
+    <!--[if ENDBLOCK]><![endif]-->
+    <!--[if BLOCK]><![endif]-->        <i
+            class="fa-sharp fas fa-magic torrent-icons__internal"
+            title="内部组发布"
+        ></i>
+    <!--[if ENDBLOCK]><![endif]-->
+    <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+    
+    <!--[if BLOCK]><![endif]-->        <!--[if BLOCK]><![endif]-->            <i
+                class="torrent-icons__freeleech fa-sharp fas fa-star"
+                title="100% 免费"
+            ></i>
+        <!--[if ENDBLOCK]><![endif]-->
+        <!--[if BLOCK]><![endif]-->            <i
+                class="fa-sharp fas fa-chevron-double-up torrent-icons__double-upload"
+                title="100% 双倍上传收益"
+            ></i>
+        <!--[if ENDBLOCK]><![endif]-->    <!--[if ENDBLOCK]><![endif]-->
+    <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+    <!--[if BLOCK]><![endif]-->        <i
+            class="fa-sharp fas fa-thumbtack torrent-icons__sticky"
+            title="置顶"
+        ></i>
+    <!--[if ENDBLOCK]><![endif]-->
+    <!--[if BLOCK]><![endif]-->        <i
+            class="fa-sharp fas fa-bolt-lightning torrent-icons__highspeed"
+            title="高速"
+        ></i>
+    <!--[if ENDBLOCK]><![endif]-->
+    <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+    <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></span>
+        </div>
+    </td>
+    <td class="torrent-search--list__buttons">
+        <div>
+            <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+            <button
+                class="form__standard-icon-button"
+                x-data="bookmark(410508, false)"
+                x-bind="button"
+            >
+                <i class="fa-sharp fas" x-bind="icon"></i>
+            </button>
+
+            <!--[if BLOCK]><![endif]-->                <a
+                    class="torrent-search--list__file form__standard-icon-button"
+                    href="https://blutopia.cc/torrents/download/410508"
+                    title="下载"
+                >
+                    <i class="fa-sharp fas fa-download"></i>
+                </a>
+            <!--[if ENDBLOCK]><![endif]-->            <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->        </div>
+    </td>
+
+    <!--[if BLOCK]><![endif]-->        <td class="torrent-search--list__rating" title="12 votes">
+            <span class="text-warning">
+                67%
+            </span>
+        </td>
+    <!--[if ENDBLOCK]><![endif]-->    <td class="torrent-search--list__size">
+        <span>32.56 GiB</span>
+    </td>
+    <td
+        class="torrent-search--list__seeders"
+            >
+        <a class="torrent__seeder-count" href="https://blutopia.cc/torrents/410508/peers">
+            18
+        </a>
+    </td>
+    <td
+        class="torrent-search--list__leechers"
+            >
+        <a class="torrent__leecher-count" href="https://blutopia.cc/torrents/410508/peers">
+            0
+        </a>
+    </td>
+    <td
+        class="torrent-search--list__completed"
+            >
+        <a
+            class="torrent__times-completed-count"
+            href="https://blutopia.cc/torrents/410508/history"
+        >
+            13
+        </a>
+    </td>
+    <td class="torrent-search--list__age">
+        <time datetime="2026-11-07 07:04:11" title="2026-11-07 07:04:11">
+            18 小时前
+        </time>
+    </td>
+</tr>
+                                                            <tr
+    class="torrent-search--list__no-poster-row torrent-search--list__sticky-row"
+    data-torrent-id="410463"
+    data-igdb-id=""
+    data-imdb-id="33764258"
+    data-tmdb-id=""
+    data-tvdb-id=""
+    data-mal-id=""
+    data-category-id="1"
+    data-type-id="1"
+    data-resolution-id="1"
+    wire:key="torrent-search-row-410463"
+>
+    <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+    <td class="torrent-search--list__format">
+        <div>
+            <div class="torrent-search--list__category">
+                <!--[if BLOCK]><![endif]-->                    <img
+                        src="https://blutopia.cc/authenticated-images/category-images/1"
+                        title="Movie 种子"
+                        alt="Movie"
+                        loading="lazy"
+                        style="height: 32px; padding-top: 1px;"
+                    />
+                <!--[if ENDBLOCK]><![endif]-->            </div>
+            <div class="torrent-search--list__resolution-and-type">
+                <!--[if BLOCK]><![endif]-->                    <span class="torrent-search--list__resolution">
+                        2160p
+                    </span>
+                <!--[if ENDBLOCK]><![endif]-->
+                <span class="torrent-search--list__type">
+                    Full Disc
+                </span>
+            </div>
+        </div>
+    </td>
+    <td class="torrent-search--list__overview">
+        <div>
+            <a
+                class="torrent-search--list__name"
+                href="https://blutopia.cc/torrents/410463"
+            >
+                The Odyssey 2026 2160p USA UHD Blu-ray HDR HEVC DTS-HD MA 5.1-TMT
+            </a>
+            <!--[if BLOCK]><![endif]-->    <!--[if BLOCK]><![endif]-->        <span class="user-tag fas fa-eye-slash torrent-search--list__uploader">
+            (匿名)
+        </span>
+    <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->            <span class="torrent-icons">
+    <!--[if BLOCK]><![endif]-->        <a href="https://blutopia.cc/torrents/410463#comments">
+            <!--[if BLOCK]><![endif]-->                <i
+                    class="fa-sharp fas fa-comment-alt-plus torrent-icons__comments"
+                    title="来做第一个评论的人吧"
+                ></i>
+            <!--[if ENDBLOCK]><![endif]-->        </a>
+    <!--[if ENDBLOCK]><![endif]-->
+    <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+    <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+    
+    <!--[if BLOCK]><![endif]-->        <i
+            class="fa-sharp fas fa-award-simple torrent-icons__featured"
+            title="Currently:
+精选 - 100% 免费 + 双倍上传收益
+
+After feature expires:
+25% 免费"
+        ></i>
+    <!--[if ENDBLOCK]><![endif]-->
+    <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+    <!--[if BLOCK]><![endif]-->        <i
+            class="fa-sharp fas fa-thumbtack torrent-icons__sticky"
+            title="置顶"
+        ></i>
+    <!--[if ENDBLOCK]><![endif]-->
+    <!--[if BLOCK]><![endif]-->        <i
+            class="fa-sharp fas fa-bolt-lightning torrent-icons__highspeed"
+            title="高速"
+        ></i>
+    <!--[if ENDBLOCK]><![endif]-->
+    <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+    <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></span>
+        </div>
+    </td>
+    <td class="torrent-search--list__buttons">
+        <div>
+            <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+            <button
+                class="form__standard-icon-button"
+                x-data="bookmark(410463, false)"
+                x-bind="button"
+            >
+                <i class="fa-sharp fas" x-bind="icon"></i>
+            </button>
+
+            <!--[if BLOCK]><![endif]-->                <a
+                    class="torrent-search--list__file form__standard-icon-button"
+                    href="https://blutopia.cc/torrents/download/410463"
+                    title="下载"
+                >
+                    <i class="fa-sharp fas fa-download"></i>
+                </a>
+            <!--[if ENDBLOCK]><![endif]-->            <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->        </div>
+    </td>
+
+    <!--[if BLOCK]><![endif]-->        <td class="torrent-search--list__rating" title="4371 votes">
+            <span class="text-success">
+                80%
+            </span>
+        </td>
+    <!--[if ENDBLOCK]><![endif]-->    <td class="torrent-search--list__size">
+        <span>90.26 GiB</span>
+    </td>
+    <td
+        class="torrent-search--list__seeders"
+            >
+        <a class="torrent__seeder-count" href="https://blutopia.cc/torrents/410463/peers">
+            48
+        </a>
+    </td>
+    <td
+        class="torrent-search--list__leechers"
+            >
+        <a class="torrent__leecher-count" href="https://blutopia.cc/torrents/410463/peers">
+            0
+        </a>
+    </td>
+    <td
+        class="torrent-search--list__completed"
+            >
+        <a
+            class="torrent__times-completed-count"
+            href="https://blutopia.cc/torrents/410463/history"
+        >
+            33
+        </a>
+    </td>
+    <td class="torrent-search--list__age">
+        <time datetime="2026-11-07 03:40:01" title="2026-11-07 03:40:01">
+            22 小时前
+        </time>
+    </td>
+</tr>
+</main>
+</body>
+</html>

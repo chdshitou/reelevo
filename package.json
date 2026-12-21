@@ -1,0 +1,28 @@
+{
+  "name": "pocket-evo-site-import",
+  "private": true,
+  "version": "1.1.0",
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit && vite build",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "audit:sites": "node scripts/audit-site-support.mjs",
+    "install:safari": "node scripts/install-safari-app.mjs",
+    "build:safari": "node scripts/build-safari.mjs",
+    "convert:safari": "node scripts/build-safari.mjs && /Applications/Xcode.app/Contents/Developer/usr/bin/safari-web-extension-converter dist --macos-only --copy-resources --no-open --no-prompt --force --project-location ../pocket-evo-safari --app-name \"Pocket Evo 站点导入\" --bundle-identifier local.pocketevo.safari && node scripts/fix-xcode-bundleid.mjs && node scripts/fix-xcode-native.mjs && swift scripts/render-extension-icons.swift",
+    "build:safari:app": "npm run convert:safari && cd ../pocket-evo-safari/Pocket\\ Evo\\ 站点导入 && /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -project \"Pocket Evo 站点导入.xcodeproj\" -scheme \"Pocket Evo 站点导入\" -configuration Release build && node ../../pocket-evo-extension/scripts/sync-safari-app.mjs"
+  },
+  "dependencies": {
+    "fflate": "0.8.3",
+    "qrcode": "1.5.4"
+  },
+  "devDependencies": {
+    "@types/chrome": "0.2.7",
+    "@types/qrcode": "1.5.6",
+    "jsdom": "29.0.0",
+    "typescript": "7.0.2",
+    "vite": "8.2.2",
+    "vitest": "4.1.11"
+  }
+}
