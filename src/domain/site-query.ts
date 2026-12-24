@@ -1596,6 +1596,7 @@ export interface InfoBarStats {
   invites?: string;
   bonus?: string;
   level?: string;
+  username?: string;
   /** 顶栏直接给出的做种数（Unit3D 的 ratio-bar__seeding） */
   seedingCount?: number;
 }
@@ -2734,6 +2735,7 @@ async function fetchGazelleJsonStats(site: StoredSite, http: HttpExecutor): Prom
         stats.level = base.level;
         stats.bonus = base.bonus;
         stats.invites = base.invites;
+        stats.username = base.username;
         userId = base.userId ?? null;
         stats.userId = userId;
       }
@@ -2773,6 +2775,7 @@ async function fetchGazelleJsonStats(site: StoredSite, http: HttpExecutor): Prom
       stats.seedingCount ??= page.seedingCount;
       stats.seedingVolume ??= page.seedingVolume;
       stats.userId ??= page.userId ?? null;
+      stats.username ??= page.username;
     }
   }
   const empty = !stats.uploaded && !stats.downloaded && !stats.ratio && !stats.bonus
@@ -2811,6 +2814,7 @@ async function fetchGazelleHtmlStats(site: StoredSite, http: HttpExecutor, known
       stats.seedingVolume = info.seedingSize;
       stats.seedingCount = info.seedingCount;
       stats.userId = info.userId ?? userId;
+      if (info.username) stats.username = info.username;
     } catch (error) {
       // 登录态/访问被拦的问题直接抛出：比笼统的「未能解析」可操作；页面结构不匹配才静默回退
       if (error instanceof Error && /HTTP|登录|人机|阻断/.test(error.message)) throw error;
@@ -3423,6 +3427,7 @@ export async function fetchHomepage(site: StoredSite, http: HttpExecutor): Promi
           bonus: ratioBar.bonus ?? labeled.bonus,
           invites: ratioBar.invites ?? labeled.invites,
           level: ratioBar.level ?? labeled.level,
+          username: ratioBar.username ?? self.username ?? undefined,
           seedingCount: ratioBar.seeding != null ? Number(ratioBar.seeding) : undefined,
         },
       };
@@ -3656,6 +3661,40 @@ async function fetchCinemageddonStats(site: StoredSite, http: HttpExecutor): Pro
   return stats;
 }
 
+/** BlueBird 新版 <div id="pr-me"> 个人面板专用解析（参考 MoviePilot-Plugins/userdata.py） */
+async function fetchBluebirdStats(site: StoredSite, http: HttpExecutor): Promise<SiteStats | null> {
+  const response = await fetchWithCookie(site, `${siteOrigin(site)}/index.php`, http);
+  if (!response.ok || pageAccessError(response.text)) return null;
+  const raw = response.text;
+  const idx = raw.indexOf('id="pr-me"');
+  const panel = idx !== -1 ? raw.slice(idx, idx + 5000) : raw;
+  const strip = (s: string) => s.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const userM = panel.match(/userdetails\.php\?id=(\d+)[^>]*>([\s\S]*?)<\/a>/i);
+  const username = userM ? strip(userM[2] ?? '') : '';
+  const userId = userM?.[1] ?? null;
+  const clsM = panel.match(/class="me-pill"[^>]*>[\s\S]*?<span>([^<]+)<\/span>/i);
+  const upM = panel.match(/<span>\s*Отдано\s*<\/span>\s*<b>([\s\S]*?)<\/b>/i);
+  const dnM = panel.match(/<span>\s*Скачано\s*<\/span>\s*<b>([\s\S]*?)<\/b>/i);
+  const bonusM = panel.match(/mybonus\.php[^>]*>\s*<b[^>]*>([\s\S]*?)<\/b>/i);
+  const seedM = panel.match(/#seeding[^>]*>\s*<b[^>]*>([\s\S]*?)<\/b>/i);
+  const rtM = raw.match(/class="hd-rt[^"]*"[^>]*>[\s\S]*?<b>([\s\S]*?)<\/b>/i);
+  const uploaded = upM ? strip(upM[1] ?? '') : undefined;
+  const downloaded = dnM ? strip(dnM[1] ?? '') : undefined;
+  if (!username && !uploaded && !downloaded) return null;
+  const seedNum = seedM ? Number(strip(seedM[1] ?? '').replace(/[^\d]/g, '')) : NaN;
+  return {
+    updatedAt: Date.now(),
+    userId,
+    username: username || undefined,
+    level: clsM ? strip(clsM[1] ?? '') || undefined : undefined,
+    uploaded,
+    downloaded,
+    ratio: rtM ? strip(rtM[1] ?? '') || undefined : undefined,
+    bonus: bonusM ? strip(bonusM[1] ?? '') || undefined : undefined,
+    seedingCount: Number.isFinite(seedNum) ? seedNum : undefined,
+  };
+}
+
 /** 汇总读取单站统计：首页发现 uid → userdetails.php 解析 → 按站点档案读做种 */
 export async function fetchSiteStats(site: StoredSite, rawHttp: HttpExecutor): Promise<SiteStats> {
   // Tier 1 高安全大站硬性仅 API 模式，严禁无凭据读取 Cookie / HTML
@@ -3669,6 +3708,11 @@ export async function fetchSiteStats(site: StoredSite, rawHttp: HttpExecutor): P
   // 未填 Cookie 的纯 API 用户返回友好状态，不报红错
   if (tier1Rule && !site.cookie?.trim()) {
     return { updatedAt: Date.now(), level: '仅 API 搜索' };
+  }
+  // BlueBird 新版 <div id="pr-me"> 个人面板专用解析（避免误取在线列表其他用户名）
+  if (/bluebird-hd\.org$/i.test(siteGuardKey(site))) {
+    const bbStats = await fetchBluebirdStats(site, http);
+    if (bbStats) return bbStats;
   }
 
   const family = trackerFamily(site);
@@ -3734,6 +3778,7 @@ export async function fetchSiteStats(site: StoredSite, rawHttp: HttpExecutor): P
     stats.bonus = bar.bonus;
     stats.level = bar.level;
     stats.userId = home.userId;
+    if (bar.username && !/^\d+$/.test(bar.username)) stats.username = bar.username;
     if (bar.seedingCount != null) stats.seedingCount = bar.seedingCount;
     else if (home.seedingFromTopBar != null) stats.seedingCount = home.seedingFromTopBar;
     return stats;
@@ -3782,6 +3827,7 @@ export async function fetchSiteStats(site: StoredSite, rawHttp: HttpExecutor): P
           stats.level = info.level;
           stats.invites = info.invites;
           stats.userId = info.userId ?? targetUid ?? null;
+          if (info.username) stats.username = info.username;
           if (info.seedingSize && stats.seedingCount == null) stats.seedingVolume = info.seedingSize;
           if (info.seedingCount != null && stats.seedingCount == null) stats.seedingCount = info.seedingCount;
         }

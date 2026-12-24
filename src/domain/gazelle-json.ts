@@ -659,9 +659,17 @@ export function parseGazelleIndexStats(payload: unknown): GazelleStats | null {
   const response = doc?.response;
   if (!doc || doc.status !== 'success' || !response) return null;
   const stats = response.userstats;
+  const rawUp = num(stats?.uploaded);
+  const rawDown = num(stats?.downloaded);
   const uploaded = gazelleSizeValue(stats?.uploaded);
   const downloaded = gazelleSizeValue(stats?.downloaded);
-  const ratio = str(stats?.ratio).trim();
+  let ratio = str(stats?.ratio).trim();
+  const parsedRatio = Number(ratio);
+  if (rawUp != null && rawDown != null && rawDown > 0) {
+    ratio = (rawUp / rawDown).toFixed(2);
+  } else if (Number.isFinite(parsedRatio) && parsedRatio < 0) {
+    ratio = '∞';
+  }
   const userId = num(response.id) != null ? String(response.id) : undefined;
   if (uploaded == null && downloaded == null && !ratio && !userId) return null;
   return {

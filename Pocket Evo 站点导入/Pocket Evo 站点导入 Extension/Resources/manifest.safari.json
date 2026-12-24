@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "ReelEvo",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "ReelEvo多站聚合搜索、站点管理与下载推送扩展",
   "permissions": [
     "tabs",

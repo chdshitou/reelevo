@@ -950,24 +950,34 @@ export function parseUnit3dSeeding(payload: unknown): { count: number; volume: s
 
 /** Unit3D `/api/user/<name>`：{data:{uploaded,downloaded,ratio,seedbonus,...}} */
 export function parseUnit3dUserJson(payload: unknown): LabeledStats {
-  const data = (payload as { data?: Record<string, unknown> } | null)?.data;
-  if (!data || typeof data !== 'object') return {};
+  const root = payload && typeof payload === 'object' ? (payload as Record<string, unknown>) : null;
+  if (!root) return {};
+  const wrapped = root.data && typeof root.data === 'object' && !Array.isArray(root.data)
+    ? (root.data as Record<string, unknown>)
+    : null;
+  const data = wrapped ?? root;
   const out: LabeledStats = {};
+  const id = data.id;
+  if (id != null && String(id).trim()) out.userId = String(id).trim();
   const uploaded = num(data.uploaded);
   const downloaded = num(data.downloaded);
   if (uploaded != null) out.uploaded = formatSize(uploaded);
   if (downloaded != null) out.downloaded = formatSize(downloaded);
   const ratio = data.ratio;
   if (typeof ratio === 'number' || typeof ratio === 'string') out.ratio = String(ratio);
-  const bonus = num(data.seedbonus) ?? num(data.bonus_points);
+  const bonus = num(data.seedbonus) ?? num(data.bonus_points) ?? num(data.bon);
   if (bonus != null) out.bonus = String(bonus);
   const invites = num(data.invites);
   if (invites != null) out.invites = String(invites);
-  const level = str((data.group as Record<string, unknown> | undefined)?.name)
-    ?? str((data.class as Record<string, unknown> | undefined)?.name);
+  const rawGroup = data.group;
+  const rawClass = data.class;
+  const level = (typeof rawGroup === 'string' && rawGroup.trim() ? rawGroup.trim() : undefined)
+    ?? str((rawGroup as Record<string, unknown> | undefined)?.name)
+    ?? (typeof rawClass === 'string' && rawClass.trim() ? rawClass.trim() : undefined)
+    ?? str((rawClass as Record<string, unknown> | undefined)?.name);
   if (level) out.level = level;
   const username = data.username;
-  if (typeof username === 'string' && username) out.username = username;
+  if (typeof username === 'string' && username.trim()) out.username = username.trim();
   return out;
 }
 
@@ -1149,9 +1159,14 @@ export function parseSunnyptProfile(payload: unknown): LabeledStats {
   const downloaded = num(data.downloaded);
   if (downloaded != null) out.downloaded = formatSize(downloaded);
   const ratio = data.ratio;
-  if (typeof ratio === 'number' || typeof ratio === 'string') out.ratio = String(ratio);
+  if (typeof ratio === 'number' && Number.isFinite(ratio)) {
+    out.ratio = ratio.toFixed(1);
+  } else if (typeof ratio === 'string' && ratio.trim()) {
+    const r = Number(ratio.replace(/,/g, ''));
+    out.ratio = Number.isFinite(r) ? r.toFixed(1) : ratio.trim();
+  }
   const bonus = num(data.bonus);
-  if (bonus != null) out.bonus = String(bonus);
+  if (bonus != null) out.bonus = bonus.toFixed(1);
   const seeding = num(data.seeding_count);
   if (seeding != null) out.seeding = String(seeding);
   const leeching = num(data.leeching_count);

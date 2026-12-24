@@ -1314,7 +1314,7 @@ const handlers: Record<string, RpcHandler> = {
       restore[DOWNLOADER_STORAGE_KEY] = serializeServers(serversMerged.servers);
       restore[SEARCH_SITE_PRESETS_KEY] = mergedPresets;
       await chrome.storage.local.set(restore);
-      pushLog('system', 'info', `备份恢复完成：新增站点 ${sitesMerged.added}（共 ${sitesMerged.sites.length}），下载器 ${serversMerged.servers.length}，分组 ${mergedPresets.length}`);
+      pushLog('system', 'info', `备份恢复完成：新增站点 ${sitesMerged.added}，更新凭据 ${sitesMerged.updated}（共 ${sitesMerged.sites.length}），下载器 ${serversMerged.servers.length}，分组 ${mergedPresets.length}`);
       return {
         sites: sitesMerged.sites,
         servers: serversMerged.servers,
@@ -1349,7 +1349,7 @@ const handlers: Record<string, RpcHandler> = {
     const serversMerged = mergeServersById(existingServers, parsed.downloaders ?? []);
     await persistSites(sitesMerged.sites);
     await saveServers(serversMerged.servers);
-    pushLog('system', 'info', `旧版备份恢复完成：新增站点 ${sitesMerged.added}（共 ${sitesMerged.sites.length}）`);
+    pushLog('system', 'info', `旧版备份恢复完成：新增站点 ${sitesMerged.added}，更新凭据 ${sitesMerged.updated}（共 ${sitesMerged.sites.length}）`);
     return {
       sites: sitesMerged.sites,
       servers: serversMerged.servers,

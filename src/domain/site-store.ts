@@ -178,18 +178,50 @@ export function serializeStoredSites(sites: StoredSite[]): string {
   return JSON.stringify(sites);
 }
 
-/** 按站点 ID 合并（恢复备份用）：已存在的保留，返回新增数量 */
-export function mergeSitesById(existing: StoredSite[], incoming: StoredSite[]): { sites: StoredSite[]; added: number } {
-  const known = new Set(existing.map((site) => site.id));
-  const knownSites = [...existing];
-  const added: StoredSite[] = [];
+/** 按站点 ID / 同源地址合并（恢复备份用）：已存在的补齐/更新非空凭据与配置，保留原统计与创建时间 */
+export function mergeSitesById(existing: StoredSite[], incoming: StoredSite[]): { sites: StoredSite[]; added: number; updated: number } {
+  const merged = [...existing];
+  let added = 0;
+  let updated = 0;
+  const pickSecret = (next: string | null | undefined, prev: string | null | undefined): string | null =>
+    (next && next.trim()) ? next : (prev ?? null);
   for (const site of incoming) {
-    if (known.has(site.id) || duplicateSite(knownSites, site.address)) continue;
-    known.add(site.id);
-    added.push(site);
-    knownSites.push(site);
+    const idx = merged.findIndex((item) => item.id === site.id || duplicateSite([item], site.address));
+    if (idx < 0) {
+      merged.push(site);
+      added += 1;
+      continue;
+    }
+    const prev = merged[idx]!;
+    const nextToken = pickSecret(site.token, prev.token);
+    const nextPasskey = pickSecret(site.passkey, prev.passkey);
+    const nextCookie = (site.cookie && site.cookie.trim()) ? site.cookie : prev.cookie;
+    const nextWebToken = pickSecret(site.webToken, prev.webToken);
+    const nextWebDeviceId = pickSecret(site.webDeviceId, prev.webDeviceId);
+    const nextWebVisitorId = pickSecret(site.webVisitorId, prev.webVisitorId);
+    const nextUa = pickSecret(site.userAgent, prev.userAgent);
+    const changed = nextToken !== prev.token
+      || nextPasskey !== prev.passkey
+      || nextCookie !== prev.cookie
+      || nextWebToken !== prev.webToken
+      || nextWebDeviceId !== prev.webDeviceId
+      || nextWebVisitorId !== prev.webVisitorId
+      || nextUa !== prev.userAgent;
+    if (changed) {
+      merged[idx] = {
+        ...prev,
+        token: nextToken,
+        passkey: nextPasskey,
+        cookie: nextCookie,
+        webToken: nextWebToken,
+        webDeviceId: nextWebDeviceId,
+        webVisitorId: nextWebVisitorId,
+        userAgent: nextUa,
+      };
+      updated += 1;
+    }
   }
-  return { sites: [...existing, ...added], added: added.length };
+  return { sites: merged, added, updated };
 }
 
 /** 保存草稿：同源站点更新（保留 id / 创建时间 / 统计），否则新增 */

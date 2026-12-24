@@ -9,7 +9,7 @@
 import type { HttpExecutor } from './downloaders';
 import { siteOrigin, type SiteStats, type StoredSite } from './site-store';
 import { SiteGuardError } from './site-guard';
-import { formatSize } from './size';
+import { formatSize, parseSize } from './size';
 import type { SearchHit } from './site-query';
 
 export interface Tier1ApiOutcome {
@@ -166,6 +166,17 @@ export async function btnApiSearch(site: StoredSite, keyword: string, http: Http
   }
 }
 
+function parseBtnBytes(val: unknown): number {
+  if (typeof val === 'number' && Number.isFinite(val)) return val;
+  if (typeof val === 'string') {
+    const t = val.trim();
+    if (!t) return 0;
+    if (/^\d+(?:\.\d+)?$/.test(t)) return Number(t);
+    return parseSize(t) || 0;
+  }
+  return 0;
+}
+
 /** BTN 官方 JSON-RPC userInfo */
 export async function btnApiUserInfo(site: StoredSite, http: HttpExecutor): Promise<SiteStats> {
   const apiKey = (site.token?.trim() || site.webToken?.trim() || '').trim();
@@ -193,19 +204,26 @@ export async function btnApiUserInfo(site: StoredSite, http: HttpExecutor): Prom
   };
   if (payload?.error?.message) throw new Error(`BTN API：${payload.error.message}`);
   const r = payload?.result ?? {};
-  const uploadBytes = Number(r.Upload ?? 0) || 0;
-  const downloadBytes = Number(r.Download ?? 0) || 0;
+  const uploadBytes = parseBtnBytes(r.Upload ?? r.upload);
+  const downloadBytes = parseBtnBytes(r.Download ?? r.download);
   const ratio = downloadBytes > 0 ? (uploadBytes / downloadBytes).toFixed(2) : (uploadBytes > 0 ? '∞' : '0.00');
+  const rawUid = r.UserID ?? r.userId ?? r.id;
+  const rawUser = r.Username ?? r.username;
+  const rawClass = r.Class ?? r.class ?? r.userclass;
+  const rawBonus = r.Bonus ?? r.bonus;
+  const rawInvites = r.Invites ?? r.invites;
+  const rawSeeding = r.ActiveSeeding ?? r.Seeding ?? r.seeding;
   return {
     updatedAt: Date.now(),
-    userId: r.UserID != null ? String(r.UserID) : null,
-    username: typeof r.Username === 'string' ? r.Username : undefined,
+    userId: rawUid != null ? String(rawUid) : null,
+    username: typeof rawUser === 'string' && rawUser.trim() ? rawUser.trim() : undefined,
     uploaded: uploadBytes > 0 ? formatSize(uploadBytes) : undefined,
     downloaded: downloadBytes > 0 ? formatSize(downloadBytes) : undefined,
     ratio,
-    bonus: r.Bonus != null ? String(r.Bonus) : undefined,
-    level: typeof r.Class === 'string' ? r.Class : undefined,
-    invites: r.Invites != null ? String(r.Invites) : undefined,
+    bonus: rawBonus != null ? String(rawBonus) : undefined,
+    level: typeof rawClass === 'string' && rawClass.trim() ? rawClass.trim() : undefined,
+    invites: rawInvites != null ? String(rawInvites) : undefined,
+    seedingCount: rawSeeding != null && Number.isFinite(Number(rawSeeding)) ? Number(rawSeeding) : undefined,
   };
 }
 

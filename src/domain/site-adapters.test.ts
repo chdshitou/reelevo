@@ -835,7 +835,7 @@ describe('SunnyPT 检索 API（PTD sunnypt.ts：api.sunnypt.top + X-API-Key）',
     } });
     expect(parsed).toMatchObject({
       userId: '4242', username: 'chdshitou', uploaded: '2 TB', downloaded: '1 TB',
-      ratio: '2', bonus: '12345', seeding: '37', seedingVolume: '8 TB', leeching: '2', level: 'Ultimate User',
+      ratio: '2.0', bonus: '12345.0', seeding: '37', seedingVolume: '8 TB', leeching: '2', level: 'Ultimate User',
     });
   });
 
