@@ -3,6 +3,8 @@ import { apiProtocol } from './api-protocol';
 import type { SiteDraft } from './adapt-site';
 import { entryError } from './evo-entry';
 import { isHDAreaAddress } from './hdarea-api';
+import { matchTier1Rule } from './site-guard';
+import { isFileListSite } from './tier2-api';
 export interface DraftValidation { valid: boolean; errors: Record<string, string>; }
 function validPiggoToken(token: string | null): boolean {
   return !!token && /^[0-9a-f]{32}$/.test(token);
@@ -10,6 +12,17 @@ function validPiggoToken(token: string | null): boolean {
 export function validateDraft(draft: SiteDraft): DraftValidation {
   const errors: Record<string,string> = {};
   const hdaArea = isHDAreaAddress(draft.address);
+  const tier1 = matchTier1Rule(draft);
+  const hasApiToken = Boolean(draft.token?.trim());
+  const isApiFirstSite = draft.architecture === 'unit3d'
+    || draft.architecture === 'filelist'
+    || isFileListSite(draft)
+    || draft.architecture === 'gazelle';
+  const cookieOptional = draft.architecture === 'mtorrent'
+    || draft.architecture === 'piggo'
+    || hdaArea
+    || Boolean(tier1)
+    || (isApiFirstSite && hasApiToken);
   const expected: Record<string,number> = {nexusphp:0,tnode:1,mtorrent:2,haidan:3,sunnypt:4,rousi:5,yema:6,cola:7,piggo:8};
   if (!independentHtml.has(draft.architecture) && !['gazelle','unit3d','btitracker','beyondhd'].includes(draft.architecture) && !(draft.architecture === 'private' && apiProtocol(draft.address) === 'private') && (draft.scheme === null || expected[draft.architecture] !== draft.scheme)) errors.architecture = '请选择 Evo 支持的架构';
   if (draft.architecture !== 'gazelle' && draft.architecture !== 'nexusphp' && draft.architecture !== 'unit3d' && draft.architecture !== 'btitracker' && apiProtocol(draft.address) !== draft.architecture) errors.address = '暂不支持此独立架构站点';
@@ -19,7 +32,20 @@ export function validateDraft(draft: SiteDraft): DraftValidation {
     const u = new URL(draft.address);
     if (!['http:','https:'].includes(u.protocol) || !u.hostname || u.username || u.password || u.search || u.hash || (u.pathname !== '/' && u.pathname !== '') || draft.address.length>2048) throw new Error();
   } catch { errors.address = '请输入有效的 HTTP 或 HTTPS 站点地址'; }
-  if (draft.architecture !== 'mtorrent' && draft.architecture !== 'piggo' && !hdaArea && (!draft.cookie.trim() || draft.cookie.length > 16384 || /[\r\n]/.test(draft.cookie))) errors.cookie = '请输入有效 Cookie';
+  if (!cookieOptional && (!draft.cookie.trim() || draft.cookie.length > 16384 || /[\r\n]/.test(draft.cookie))) {
+    errors.cookie = '请输入有效 Cookie';
+  } else if (draft.cookie.trim() && (draft.cookie.length > 16384 || /[\r\n]/.test(draft.cookie))) {
+    errors.cookie = 'Cookie 格式不正确';
+  }
+  if (tier1) {
+    if (tier1.id === 'hdb') {
+      if (!draft.token?.trim() && !draft.passkey?.trim()) errors.token = '请填写 username:passkey（或在 Passkey 栏填写）';
+    } else if (tier1.id === 'ptp') {
+      if (!draft.token?.trim() || !draft.token.includes(':')) errors.token = '请按 ApiUser:ApiKey 格式填写';
+    } else if (!draft.token?.trim()) {
+      errors.token = `请输入 ${tier1.name} API Key`;
+    }
+  }
   if (draft.architecture !== 'mtorrent' && ((draft.passkey?.length ?? 0)>256 || /[\s\x00-\x1f]/.test(draft.passkey ?? ''))) errors.passkey='Passkey 格式不正确';
   if (draft.architecture === 'mtorrent') {
     if (!draft.token?.trim()) errors.token = '请输入 API Key';

@@ -81,7 +81,7 @@ import { collectSiteDraft } from '../application/collect-site';
 import { entryError } from '../domain/evo-entry';
 import { encodeImportPayload, QR_ERROR_CORRECTION_LEVEL } from '../domain/payload';
 import { validateDraft } from '../domain/validate-draft';
-import { decryptDeviceBackup, decryptFullBackup, parseFullBackup, serializeFullBackup } from '../domain/backup-crypto';
+import { decryptDeviceBackup, decryptFullBackup, encryptFullBackup, parseFullBackup, serializeFullBackup } from '../domain/backup-crypto';
 import { createManualPage, draftPageFromSnapshot } from '../domain/torrent-pages';
 import type { ArchitectureId } from '../domain/types';
 import {
@@ -940,6 +940,7 @@ function editSite(id: string): void {
 /** 据读取到的统计判断是否真的成功：fetchSiteStats 失败时也返回带 updatedAt 的空对象 */
 function readVerdict(stats: SiteStats): { ok: boolean; message: string } {
   const hasData = !!(stats.uploaded || stats.downloaded || stats.ratio || stats.seedingCount != null);
+  if (!hasData && stats.level === '仅 API 搜索') return { ok: true, message: '已就绪（仅 API 搜索）' };
   if (!hasData) return { ok: false, message: '未读取到数据（登录可能失效或架构暂不支持）' };
   return { ok: true, message: stats.seedingCount != null ? `读取成功 · 做种 ${stats.seedingCount} 个` : '读取成功' };
 }
@@ -1132,14 +1133,17 @@ async function runSearchTerm(keyword: string, note?: string): Promise<void> {
     state.searchHits = hits;
     state.searchErrors = errors;
     state.searchOutcomes = outcomes;
+    const channelSummary = outcomes
+      .map((o) => {
+        const siteName = state.sites.find((s) => s.id === o.siteId)?.name ?? o.siteId;
+        const tag = o.channel === 'api' ? '[API]' : '[HTML]';
+        return `${siteName} ${tag} ${o.error ? `失败(${o.error})` : `${o.hits}条`}`;
+      })
+      .join(' · ');
     if (errors.length > 0) {
-      const errSummary = errors.slice(0, 8).map((err) => {
-        const siteName = state.sites.find((s) => s.id === err.siteId)?.name ?? err.siteId;
-        return `${siteName}: ${err.message}`;
-      }).join(' | ');
-      addAppLog('search', hits.length > 0 ? 'warn' : 'error', `搜索「${keyword}」完成：${hits.length} 条结果，${errors.length} 站失败`, errSummary);
+      addAppLog('search', hits.length > 0 ? 'warn' : 'error', `搜索「${keyword}」完成：${hits.length} 条结果，${errors.length} 站失败`, channelSummary);
     } else {
-      addAppLog('search', 'info', `搜索「${keyword}」完成：共 ${hits.length} 条结果（${targets.length} 站）`);
+      addAppLog('search', 'info', `搜索「${keyword}」完成：共 ${hits.length} 条结果（${targets.length} 站）`, channelSummary);
     }
     void chrome.storage.local.set({ [SEARCH_CACHE_KEY]: { keyword, hits, errors, at: Date.now() } }).catch(() => undefined);
     setMessage(searchNote ?? (hits.length === 0 && errors.length === 0 ? '没有搜索结果' : null));
@@ -2386,12 +2390,19 @@ const BACKUP_EXCLUDED_KEYS = new Set([PENDING_KEY, 'pocketEvo.returnHint']);
 
 async function exportBackup(): Promise<void> {
   try {
+    const password = window.prompt('请输入备份加密密码（AES-256-GCM 加密，推荐设置；留空则导出明文 JSON，点「取消」终止导出）');
+    if (password === null) return;
     const stored = await chrome.storage.local.get(null);
     const storage = Object.fromEntries(Object.entries(stored)
       .filter(([key]) => key.startsWith(BACKUP_STORAGE_PREFIX) && !BACKUP_EXCLUDED_KEYS.has(key)));
-    const content = serializeFullBackup(storage);
+    const trimmedPwd = password.trim();
+    const content = trimmedPwd
+      ? await encryptFullBackup(storage, trimmedPwd)
+      : serializeFullBackup(storage);
     downloadBackup(backupFilename(), content);
-    setToast(`已导出完整备份（${Object.keys(storage).length} 项），可在其它设备直接恢复；文件包含明文凭据`);
+    setToast(trimmedPwd
+      ? `已导出加密备份（${Object.keys(storage).length} 项，AES-256-GCM 保护），含全部站点 API 凭据与下载器配置`
+      : `已导出明文备份（${Object.keys(storage).length} 项），文件包含明文凭据，请妥善保管`);
   } catch (error) {
     setMessage(error instanceof Error ? error.message : '备份导出失败');
   }

@@ -231,24 +231,20 @@ export const ARCHITECTURE_OPTIONS: ArchitectureId[] = [
  */
 export const API_TOKEN_HINTS: Partial<Record<ArchitectureId, { title: string; body: string; filled?: string }>> = {
   mtorrent: {
-    title: 'M-Team：填控制台的 API Key',
-    body: 'M-Team 控制台 → 实验室 → 创建 API Key，填进上方「Token / API Key」。按照 PTD 协议，用户统计与搜索统一使用 POST，请求发送 x-api-key 以及当前前端站点的 Origin。Web Token、UID、Passkey 和 Cookie 都不能代替这个 API Key。',
-    filled: '若已填写仍读不到，请在 Safari 里打开 M-Team → Option+⌘+I → Network → 点一下个人资料页，把那条 /api/member/profile 请求的方法、URL 和请求头名发我（不要贴 Key 的值）。',
+    title: 'M-Team',
+    body: '控制台 → 实验室 → 创建 API Key',
   },
   beyondhd: {
-    title: 'BeyondHD：填 Settings → API 的 API Key',
-    body: 'BeyondHD 站点 → 头像 → my security → API → API Key，填进上方「Token / API Key」。检索时这个 Key 会拼进请求路径 /api/torrents/<Key>（不发 Authorization 头）；用户统计走站点 HTML 页面，用登录 Cookie。RSS Key 可选，填在「Passkey」里可让下载直链免登录。',
-    filled: '若已填写仍读不到，请确认该 Key 未被站点侧吊销，且权限包含检索。',
+    title: 'BeyondHD',
+    body: '头像 → my security → API → API Key',
   },
   piggo: {
-    title: '猪猪 API：填写官方存取令牌',
-    body: '在猪猪个人中心新建存取令牌，将 32 位小写十六进制令牌填入上方「API 存取令牌」。令牌等同账号密码，请勿分享。关闭站点存取令牌后，实验室 API 将不可用。',
-    filled: '如果接口提示必读公告未读，请打开猪猪前台阅读公告后再试。插件无法替你标记已读。',
+    title: '猪猪 API',
+    body: '个人中心新建 32 位存取令牌',
   },
   gazelle: {
-    title: 'GazelleGames：填 API Key',
-    body: 'GazelleGames 站点 → Control Panel → API → API Key，填进上方「Token / API Key」（请求头 X-API-Key），用于 JSON 统计与下载直链。不填则回退 HTML 用户页，上传/下载可能读不到。',
-    filled: '若已填写仍读不到，请确认该 Key 属于当前登录账号。',
+    title: 'GazelleGames',
+    body: 'Control Panel → API → API Key',
   },
   sunnypt: {
     title: 'SunnyPT：填站点设置页的 API Key',

@@ -505,7 +505,13 @@ export function parseGazelleBrowse(site: StoredSite, payload: unknown): GazelleH
           seeders: String(num(torrent.seeders) ?? 0),
           leechers: String(num(torrent.leechers) ?? 0),
           completed: torrentCompleted(torrent.snatches),
-          publishedAt: torrentTimestamp(torrent.time),
+          publishedAt: torrentTimestamp(
+            torrent.time
+              ?? (torrent as unknown as Record<string, unknown>).added
+              ?? (torrent as unknown as Record<string, unknown>).created_at
+              ?? (torrent as unknown as Record<string, unknown>).uploadTime
+              ?? (torrent as unknown as Record<string, unknown>).uploaded_at,
+          ),
           subtitleText: [edition, promotion].filter(Boolean).join(' / ') || undefined,
           posterUrl,
           imdbId,
@@ -534,7 +540,13 @@ export function parseGazelleBrowse(site: StoredSite, payload: unknown): GazelleH
       seeders: String(num(flat.seeders) ?? 0),
       leechers: String(num(flat.leechers) ?? 0),
       completed: torrentCompleted(flat.snatches),
-      publishedAt: torrentTimestamp(flat.time),
+      publishedAt: torrentTimestamp(
+        flat.time
+          ?? (flat as unknown as Record<string, unknown>).added
+          ?? (flat as unknown as Record<string, unknown>).created_at
+          ?? (flat as unknown as Record<string, unknown>).uploadTime
+          ?? (flat as unknown as Record<string, unknown>).uploaded_at,
+      ),
       subtitleText: subtitle || undefined,
       posterUrl,
       imdbId,

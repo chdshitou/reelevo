@@ -143,6 +143,10 @@ const PROFILES: ProfileEntry[] = [
     hosts: ['piggo.me', 'www.piggo.me'],
     profile: { searchPath: '/search.php' },
   },
+  {
+    hosts: ['bluebird-hd.org', 'www.bluebird-hd.org'],
+    profile: { searchPath: '/browse.php' },
+  },
   // inTheShadow（shadowthein.net）：NexusPHP 变体，检索走 browse.php?search=（不是 torrents.php）；
   // 用户资料表是 row2/row3 结构、只有 Total traffic/Karma/Tracker Class，由 parseIntheshadowUserInfo 专用解析
   {

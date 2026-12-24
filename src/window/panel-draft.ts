@@ -8,6 +8,8 @@ import { API_TOKEN_HINTS, ARCHITECTURE_LABELS, ARCHITECTURE_OPTIONS } from './st
 import { attr, escapeHtml } from './html';
 import { icon } from './icons';
 import { isHDAreaAddress } from '../domain/hdarea-api';
+import { matchTier1Rule } from '../domain/site-guard';
+import { isFileListSite } from '../domain/tier2-api';
 
 /** 各架构下密钥字段的label / placeholder：把「填哪个 key」写在输入框旁边，不用去翻文档 */
 const SECRET_FIELDS: Array<{ key: keyof SiteDraft; label: string; placeholder: string }> = [
@@ -37,10 +39,45 @@ const SECRET_FIELD_OVERRIDES: Partial<Record<ArchitectureId, Partial<Record<keyo
   tnode: { token: { label: 'Token / API Key', placeholder: '朱雀用登录 Cookie + CSRF，不填 Key' } },
 };
 
+function hostOf(address: string): string {
+  try { return new URL(address).hostname.toLowerCase().replace(/^www\./, ''); }
+  catch { return ''; }
+}
+
+function isTier2GazelleApiHost(draft: SiteDraft): boolean {
+  const host = hostOf(draft.address);
+  return ['anthelion.me', 'redacted.sh', 'alpharatio.cc', 'gazellegames.net']
+    .some((h) => host === h || host.endsWith(`.${h}`));
+}
+
 /** 当前架构下该字段的最终 label / placeholder */
 function fieldLabel(draft: SiteDraft, key: keyof SiteDraft, fallbackLabel: string, fallbackPlaceholder: string) {
   if (isHDAreaAddress(draft.address) && key === 'token') {
     return { label: 'API Key（必填）', placeholder: '控制面板 → 安全设定 → API Key 存取令牌管理' };
+  }
+  if (key === 'token') {
+    const t1 = matchTier1Rule(draft);
+    if (t1?.id === 'ptp') {
+      return { label: 'Token / API Key（必填 · ApiUser:ApiKey）', placeholder: '格式：ApiUser:ApiKey（英文冒号分隔，严禁 Cookie）' };
+    }
+    if (t1?.id === 'btn') {
+      return { label: 'Token / API Key（必填）', placeholder: 'BTN Profile → API Key（严禁 Cookie）' };
+    }
+    if (t1?.id === 'hdb') {
+      return { label: 'Token / API Key（必填 · username:passkey）', placeholder: '格式：username:passkey（严禁 Cookie）' };
+    }
+    if (t1?.id === 'bhd') {
+      return { label: 'Token / API Key（必填）', placeholder: 'Settings → API → API Key（严禁 Cookie）' };
+    }
+    if (draft.architecture === 'unit3d') {
+      return { label: 'Token / API Key（官方 API 优先）', placeholder: 'My Settings → API Key（支持 IMDb 直搜，留空回退 Cookie）' };
+    }
+    if (isFileListSite(draft) || draft.architecture === 'filelist') {
+      return { label: 'Token / API Key（官方 API 优先）', placeholder: '格式：username:passkey（支持 IMDb 直搜，留空回退 Cookie）' };
+    }
+    if (isTier2GazelleApiHost(draft) && !isGazelleGames(draft)) {
+      return { label: 'Token / API Key（官方 API 优先）', placeholder: 'Settings → API Key / Access Token（留空回退 Cookie）' };
+    }
   }
   const architecture = draft.architecture;
   const override = SECRET_FIELD_OVERRIDES[architecture]?.[key];
@@ -59,9 +96,17 @@ function showSecretField(draft: SiteDraft, key: keyof SiteDraft): boolean {
     case 'passkey':
       return draft.architecture !== 'piggo' && !hdaArea;
     case 'token':
-      return hdaArea || draft.architecture === 'mtorrent' || draft.architecture === 'beyondhd'
-        || draft.architecture === 'sunnypt' || draft.architecture === 'piggo'
-        || (draft.architecture === 'gazelle' && isGazelleGames(draft));
+      return hdaArea
+        || Boolean(matchTier1Rule(draft))
+        || draft.architecture === 'unit3d'
+        || draft.architecture === 'hdbits'
+        || draft.architecture === 'filelist'
+        || isFileListSite(draft)
+        || draft.architecture === 'mtorrent'
+        || draft.architecture === 'beyondhd'
+        || draft.architecture === 'sunnypt'
+        || draft.architecture === 'piggo'
+        || (draft.architecture === 'gazelle' && (isGazelleGames(draft) || isTier2GazelleApiHost(draft)));
     case 'webToken':
     case 'webDeviceId':
     case 'webVisitorId':
@@ -102,16 +147,34 @@ function pageRow(draft: SiteDraft, index: number): string {
   </div>`;
 }
 
-/** 需要 API Key 的架构：在密钥字段下方直接说明填哪个 key，省掉「填了却读不到」的试错 */
+/** 只保留最简短的 API Key 获取路径说明 */
 function apiTokenHint(state: WindowState, draft: SiteDraft): string {
   if (isHDAreaAddress(draft.address)) {
-    return `<div class="notice notice-tight"><div><strong>HDArea：使用官方 API Key</strong><p>在控制面板 → 安全设定 → API Key 存取令牌管理创建。读取需 read 权限；生成下载凭证需 download 权限。支持 IP 白名单的令牌请确保当前网络在范围内。</p></div></div>`;
+    return `<div class="notice notice-tight"><div><strong>HDArea</strong><p>控制面板 → 安全设定 → API Key 存取令牌管理</p></div></div>`;
+  }
+  const t1 = matchTier1Rule(draft);
+  if (t1) {
+    const desc: Record<typeof t1.id, string> = {
+      ptp: 'Edit Profile → Security → API 生成 ApiUser 和 ApiKey，按 <code>ApiUser:ApiKey</code> 填写',
+      btn: 'Edit Profile → API Key 生成后填入上方输入框',
+      hdb: 'Settings → Security / Profile 获取 passkey，按 <code>username:passkey</code> 填写',
+      bhd: 'Settings → API → API Key',
+    };
+    return `<div class="notice notice-tight"><div><strong>${escapeHtml(t1.name)}</strong><p>${desc[t1.id]}</p></div></div>`;
+  }
+  if (draft.architecture === 'unit3d') {
+    return `<div class="notice notice-tight"><div><strong>Unit3D</strong><p>My Settings → API Key</p></div></div>`;
+  }
+  if (isFileListSite(draft) || draft.architecture === 'filelist') {
+    return `<div class="notice notice-tight"><div><strong>FileList</strong><p>Profile 获取 passkey，按 <code>username:passkey</code> 填写</p></div></div>`;
+  }
+  if (isTier2GazelleApiHost(draft) && !isGazelleGames(draft)) {
+    return `<div class="notice notice-tight"><div><strong>API Key</strong><p>Settings → Access Tokens / API Key</p></div></div>`;
   }
   if (draft.architecture === 'gazelle' && (!state.editingSiteId || !isGazelleGames(draft))) return '';
   const hint = API_TOKEN_HINTS[draft.architecture];
   if (!hint) return '';
-  const filled = hint.filled && String(draft.token ?? '').trim() ? `<p class="hint-filled">${escapeHtml(hint.filled)}</p>` : '';
-  return `<div class="notice notice-tight"><div><strong>${escapeHtml(hint.title)}</strong><p>${escapeHtml(hint.body)}</p>${filled}</div></div>`;
+  return `<div class="notice notice-tight"><div><strong>${escapeHtml(hint.title)}</strong><p>${escapeHtml(hint.body)}</p></div></div>`;
 }
 
 function draftForm(state: WindowState, draft: SiteDraft): string {

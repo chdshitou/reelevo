@@ -17,6 +17,7 @@ import {
 import {
   decryptDeviceBackup,
   decryptFullBackup,
+  encryptFullBackup,
   parseFullBackup,
   serializeFullBackup,
 } from '../domain/backup-crypto';
@@ -424,11 +425,24 @@ const handlers: Record<string, RpcHandler> = {
     });
     const allHits: SearchHit[] = batch.hits;
     const siteNameById = new Map(sites.map((s) => [s.id, s.name]));
+    const channelSummary = batch.outcomes
+      .map((o) => {
+        const name = siteNameById.get(o.siteId) ?? o.siteId;
+        const tag = o.channel === 'api' ? '[API]' : '[HTML]';
+        return `${name} ${tag} ${o.error ? `失败(${o.error})` : `${o.hits}条`}`;
+      })
+      .join(' · ');
     const errors = batch.errors.map((e) => ({
       siteId: e.siteId,
       siteName: siteNameById.get(e.siteId) ?? e.siteId,
       message: e.message,
     }));
+    pushLog(
+      'search',
+      errors.length > 0 ? (allHits.length > 0 ? 'warn' : 'error') : 'info',
+      `搜索「${keyword}」完成：${allHits.length} 条结果${errors.length > 0 ? `，${errors.length} 站失败` : `（${sites.length} 站）`}`,
+      channelSummary,
+    );
 
     propagateMediaInfo(allHits);
     const rawGroups = groupSearchHits(allHits);
@@ -1051,8 +1065,9 @@ const handlers: Record<string, RpcHandler> = {
     const startedAt = Date.now();
     try {
       const stats = await fetchSiteStats(site, http);
+      const apiOnly = stats.level === '仅 API 搜索' && !stats.uploaded && !stats.downloaded && !stats.ratio;
       site.stats = stats;
-      site.lastRead = { ok: true, message: '读取成功', at: Date.now() };
+      site.lastRead = { ok: true, message: apiOnly ? '已就绪（仅 API 搜索）' : '读取成功', at: Date.now() };
       await persistSites(sites);
       pushLog('site', 'debug', `[${site.name}] 站点读取成功 (${Date.now() - startedAt}ms)`);
       return { site, ok: true };
@@ -1083,8 +1098,10 @@ const handlers: Record<string, RpcHandler> = {
         const site = queue.shift();
         if (!site) return;
         try {
-          site.stats = await fetchSiteStats(site, http);
-          site.lastRead = { ok: true, message: '读取成功', at: Date.now() };
+          const stats = await fetchSiteStats(site, http);
+          const apiOnly = stats.level === '仅 API 搜索' && !stats.uploaded && !stats.downloaded && !stats.ratio;
+          site.stats = stats;
+          site.lastRead = { ok: true, message: apiOnly ? '已就绪（仅 API 搜索）' : '读取成功', at: Date.now() };
           okCount += 1;
         } catch (err) {
           site.lastRead = { ok: false, message: err instanceof Error ? err.message : '读取失败', at: Date.now() };
@@ -1257,12 +1274,13 @@ const handlers: Record<string, RpcHandler> = {
     return [];
   },
 
-  async exportBackup() {
+  async exportBackup(params) {
     const stored = await chrome.storage.local.get(null);
     const storage = Object.fromEntries(
       Object.entries(stored).filter(([k]) => k.startsWith('pocketEvo.') && k !== 'pocketEvo.returnHint'),
     );
-    return serializeFullBackup(storage);
+    const password = typeof params?.password === 'string' ? params.password.trim() : '';
+    return password ? encryptFullBackup(storage, password) : serializeFullBackup(storage);
   },
 
   async importBackup(params) {

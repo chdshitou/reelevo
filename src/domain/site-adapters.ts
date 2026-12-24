@@ -1533,6 +1533,15 @@ function mteamSizeText(row: Record<string, unknown>): string | undefined {
   return value;
 }
 
+/** 副标题只接受真实文本，过滤掉 BeyondHD 等接口返回的数字旗标（如 1 / 0） */
+function firstSubtitle(row: Record<string, unknown>, keys: string[]): string {
+  const value = deepGet(row, keys);
+  if (typeof value !== 'string') return '';
+  const trimmed = value.trim();
+  if (!trimmed || /^\d{1,2}$/.test(trimmed)) return '';
+  return trimmed;
+}
+
 /** 标签可能是字符串也可能是数组（SunnyPT 的 labels、朱雀的 tags） */
 function firstLabel(row: Record<string, unknown>, keys: string[]): string {
   const value = deepGet(row, keys);
@@ -1577,7 +1586,7 @@ export function parseExtendedJsonSearch(site: StoredSite, payload: unknown): Ext
       completed: torrentCompleted(deepGet(row, ['completed', 'Completed', 'times_completed', 'timesCompleted', 'snatched', 'Snatched', 'snatches', 'completeCount'])),
       publishedAt: torrentTimestamp(deepGet(row, ['created_at', 'createdDate', 'createdAt', 'added', 'addedTimestamp', 'uploaded_at', 'upload_time', 'uploadedAt', 'publishTime'])),
       official: row.official === true || row.is_official === true ? true : undefined,
-      subtitleText: firstLabel(row, SUBTITLE_KEYS) || undefined,
+      subtitleText: firstSubtitle(row, SUBTITLE_KEYS) || undefined,
       // 朱雀 / BeyondHD / SunnyPT 的旗标是布尔或枚举字段，得按站点语义翻成促销文案；
       // 只有这三家会把 tags 当数字 id 数组（朱雀），通用 firstLabel 会把 601 当成名字
       promotion: extendedPromotionLabel(site, row) || firstLabel(row, PROMOTION_KEYS) || undefined,

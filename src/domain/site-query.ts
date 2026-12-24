@@ -25,6 +25,16 @@ import { fetchWithCookie } from './site-fetch';
 import { formatSize, parseSize } from './size';
 import { piggoApiPost, piggoApiUrl } from './piggo-api';
 import { hdareaApiRequest, hdareaApiUrl, hdaAreaPayloadData } from './hdarea-api';
+import {
+  DEFAULT_MIN_INTERVAL_MS,
+  SiteGuardError,
+  matchTier1Rule,
+  siteGuardKey,
+  tier1MissingApiMessage,
+  withSiteGuard,
+} from './site-guard';
+import { filelistApiSearch, isFileListSite, unit3dApiSearch } from './tier2-api';
+import { btnApiSearch, btnApiUserInfo, hdbApiSearch, ptpApiSearch } from './tier1-api';
 
 export { formatSize, parseSize };
 import {
@@ -2136,10 +2146,16 @@ interface GazelleJsonOutcome {
 
 /** Gazelle JSON API 搜索：ajax.php?action=browse（GGn 为 api.php）。任何失败都返回空，由调用方回退 HTML */
 async function gazelleJsonSearch(site: StoredSite, keyword: string, http: HttpExecutor): Promise<GazelleJsonOutcome> {
-  const url = gazelleSearchUrl(site, keyword);
+  const isAntWithToken = /anthelion\.me$/i.test(siteGuardKey(site)) && Boolean(site.token?.trim() || site.webToken?.trim());
+  const url = isAntWithToken
+    ? `${siteOrigin(site)}/ajax.php?action=browse&searchstr=${encodeURIComponent(keyword.trim())}`
+    : gazelleSearchUrl(site, keyword);
   if (!url) return { hits: [] };
   try {
-    const headers = gazelleMode(site) === 'ggn' && site.token?.trim() ? { 'X-API-Key': site.token.trim() } : undefined;
+    const apiToken = site.token?.trim() || site.webToken?.trim() || '';
+    const headers: Record<string, string> | undefined = apiToken
+      ? (gazelleMode(site) === 'ggn' ? { 'X-API-Key': apiToken } : { Authorization: apiToken })
+      : undefined;
     const response = await fetchWithCookie(site, url, http, headers);
     if (!response.ok) return { hits: [] };
     if (pageAccessError(response.text)) return { hits: [] };
@@ -2153,7 +2169,8 @@ async function gazelleJsonSearch(site: StoredSite, keyword: string, http: HttpEx
     if (gazelleJsonError(payload)) return { hits: [] };
     const raw = gazelleMode(site) === 'ggn' ? parseGgnBrowse(site, payload) : parseGazelleBrowse(site, payload);
     return { hits: raw.map((item) => gazelleHitToSearchHit(site, item)) };
-  } catch {
+  } catch (err) {
+    if (err instanceof SiteGuardError) return { hits: [], error: err.message };
     return { hits: [] };
   }
 }
@@ -2363,6 +2380,8 @@ export interface SearchSitesOptions {
   concurrency?: number;
   /** 单个站点请求的超时时间（ms，默认不限制） */
   timeoutMs?: number;
+  /** 同一站点两次请求的最小间隔（ms，默认 5000ms） */
+  minIntervalMs?: number;
   /** 每个站点完成时回调一次，用于渐进更新进度与已完成站点的预览结果 */
   onProgress?: (progress: SearchProgressUpdate) => void;
 }
@@ -2373,6 +2392,7 @@ export interface SearchProgressUpdate {
   siteId: string;
   hits: SearchHit[];
   error: string | null;
+  channel?: 'api' | 'html';
 }
 
 /** 给 HTTP 执行器加超时：超时即拒绝，不等慢站把整场搜索拖住。
@@ -2430,18 +2450,53 @@ export async function searchSites(
   const query = parseSearchQuery(recheckKeyword);
   let completed = 0;
   const settled = await mapWithConcurrency(targets, options.concurrency ?? targets.length, async (site) => {
+    // Tier 1 高安全大站（PTP / BTN / HDB / BHD）硬性要求官方 API，严禁无凭据回退 Cookie / HTML
+    const tier1Error = tier1MissingApiMessage(site);
+    if (tier1Error) return { site, hits: [] as SearchHit[], error: tier1Error };
+    const tier1Rule = matchTier1Rule(site);
+    const siteHttp = withSiteGuard(limited, siteGuardKey(site), {
+      minIntervalMs: options.minIntervalMs ?? DEFAULT_MIN_INTERVAL_MS,
+    });
+
+    // Tier 1 高安全大站（PTP / BTN / HDB）：直接走官方 API，严禁 Cookie / HTML
+    if (tier1Rule?.id === 'ptp') {
+      const api = await ptpApiSearch(site, keyword, siteHttp);
+      return { site, hits: api.hits, error: api.error ?? null, channel: 'api' as const };
+    }
+    if (tier1Rule?.id === 'btn') {
+      const api = await btnApiSearch(site, keyword, siteHttp);
+      return { site, hits: api.hits, error: api.error ?? null, channel: 'api' as const };
+    }
+    if (tier1Rule?.id === 'hdb') {
+      const api = await hdbApiSearch(site, keyword, siteHttp);
+      return { site, hits: api.hits, error: api.error ?? null, channel: 'api' as const };
+    }
+
     let url = searchUrl(site, keyword);
     if (!url) return { site, hits: [] as SearchHit[], error: unsupportedQueryReason(site) };
     const family = trackerFamily(site);
+    // Tier 2 官方 JSON API 优先（BLU / ACM Unit3D），失败或未配 Token 时回退既有 HTML + site-guard
+    if (family === 'unit3d') {
+      const api = await unit3dApiSearch(site, keyword, siteHttp);
+      if (api.error) return { site, hits: [] as SearchHit[], error: api.error, channel: 'api' as const };
+      if (api.hits.length > 0) return { site, hits: api.hits, error: null as string | null, channel: 'api' as const };
+    }
+    // Tier 2 官方 JSON API 优先（FileList FL），失败或未配凭据时回退既有 HTML + site-guard
+    if (isFileListSite(site)) {
+      const api = await filelistApiSearch(site, keyword, siteHttp);
+      if (api.error) return { site, hits: [] as SearchHit[], error: api.error, channel: 'api' as const };
+      if (api.hits.length > 0) return { site, hits: api.hits, error: null as string | null, channel: 'api' as const };
+    }
     // Gazelle JSON API 优先：体积/做种/下载/海报/优惠旗标一次拿全，且不受 HTML 表格结构差异影响；
     // JSON 不通（旧版 Gazelle 未开 ajax、Cookie 失效等）时回退既有 HTML 抓取，保证不会比现状差。
-    if (family === 'gazelle-json') {
-      const json = await gazelleJsonSearch(site, keyword, limited);
+    if (family === 'gazelle-json' || (family === 'gazelle' && Boolean(site.token?.trim()) && /anthelion\.me$/i.test(siteGuardKey(site)))) {
+      const json = await gazelleJsonSearch(site, keyword, siteHttp);
+      if (json.error) return { site, hits: [] as SearchHit[], error: json.error, channel: 'api' as const };
       // GPW 等电影型 Gazelle 站若 JSON 端点剥掉了全部画质/来源/规格信息，回退 HTML 表格获取完整发布名与中字/杜比徽章
       const jsonHasUsefulSpecs = json.hits.some((hit) => !!(hit.resolution || hit.source || hit.subtitleText));
       const preferHtmlOnEmptySpecs = /greatposterwall\.com$/i.test(new URL(siteOrigin(site)).hostname) && !jsonHasUsefulSpecs;
       if (json.hits.length > 0 && jsonHitsOnTopic(json.hits, keyword) && !preferHtmlOnEmptySpecs) {
-        return { site, hits: json.hits, error: null as string | null };
+        return { site, hits: json.hits, error: null as string | null, channel: 'api' as const };
       }
       // JSON 零结果一律回退 HTML 浏览页：Gazelle 各分支的 ajax.php 行为并不统一
       // （AlphaRatio 的 ajax 检索与 torrents.php 表单检索不是一回事，JSON 空手而
@@ -2455,7 +2510,7 @@ export async function searchSites(
     // （端点即 /torrents/browse/list/query/<kw>，见 torrentleech-json.ts 说明）
     if (family === 'torrentleech') {
       try {
-        const response = await fetchWithCookie(site, url, limited, {
+        const response = await fetchWithCookie(site, url, siteHttp, {
           Accept: 'application/json',
           'X-Requested-With': 'XMLHttpRequest',
         });
@@ -2470,7 +2525,7 @@ export async function searchSites(
         }
         if (payload && !torrentleechPayloadLooksWrong(payload)) {
           const hits = parseTorrentleechSearch(site, payload);
-          return { site, hits, error: null as string | null };
+          return { site, hits, error: null as string | null, channel: 'api' as const };
         }
         return {
           site,
@@ -2490,9 +2545,9 @@ export async function searchSites(
         if (!request) throw new Error('猪猪搜索请求无法构造');
         const apiUrl = new URL(request.url);
         const endpoint = `${apiUrl.pathname.replace(/^\/v1\/api\//, '')}${apiUrl.search}`;
-        const result = await piggoApiPost(site, endpoint, request.body, limited);
+        const result = await piggoApiPost(site, endpoint, request.body, siteHttp);
         const items = parseExtendedJsonSearch(site, result.envelope).map((item) => extendedHitToSearchHit(site, item));
-        return { site, hits: items, error: null as string | null };
+        return { site, hits: items, error: null as string | null, channel: 'api' as const };
       } catch (error) {
         return { site, hits: [] as SearchHit[], error: error instanceof Error ? error.message : '猪猪搜索接口请求失败' };
       }
@@ -2501,12 +2556,12 @@ export async function searchSites(
       try {
         const target = extendedSearchUrl(site, keyword);
         if (!target) throw new Error('HDArea 搜索请求无法构造');
-        const { payload } = await hdareaApiRequest(site, target.url, limited);
+        const { payload } = await hdareaApiRequest(site, target.url, siteHttp);
         const items = parseExtendedJsonSearch(site, payload).map((item) => extendedHitToSearchHit(site, item));
         if (!items.length && !extendedJsonSaysNoResult(payload)) {
           return { site, hits: [], error: 'HDArea 搜索接口成功返回，但未识别到种子列表字段' };
         }
-        return { site, hits: items, error: null as string | null };
+        return { site, hits: items, error: null as string | null, channel: 'api' as const };
       } catch (error) {
         return { site, hits: [] as SearchHit[], error: error instanceof Error ? error.message : 'HDArea 搜索接口请求失败' };
       }
@@ -2514,12 +2569,21 @@ export async function searchSites(
     // mTorrent / F3NIX / 朱雀 / SunnyPT 只提供 JSON 检索接口，GET 形态是前端路由的空壳页面；
     // 先走 JSON，拿到结果就不必再请求 HTML
     if (family === 'mtorrent' || family === 'beyondhd' || family === 'tnode' || family === 'sunnypt') {
-      const json = await extendedJsonSearch(site, keyword, limited);
-      if (json.hits.length > 0) return { site, hits: json.hits, error: null as string | null };
+      let json: GazelleJsonOutcome;
+      try {
+        json = await extendedJsonSearch(site, keyword, siteHttp);
+      } catch (err) {
+        return { site, hits: [] as SearchHit[], error: err instanceof Error ? err.message : '查询失败' };
+      }
+      if (json.hits.length > 0) return { site, hits: json.hits, error: null as string | null, channel: 'api' as const };
       // definitive 表示「站点明确没有结果」，此时不必再请求 HTML；但站点可能同时给出
       // 业务错误原因（如 SunnyPT 的 {code:401, msg:'…'}），要一并带给用户
-      if (json.definitive) return { site, hits: [] as SearchHit[], error: json.error ?? null };
-      if (json.error) return { site, hits: [], error: json.error };
+      if (json.definitive) return { site, hits: [] as SearchHit[], error: json.error ?? null, channel: 'api' as const };
+      if (json.error) return { site, hits: [], error: json.error, channel: 'api' as const };
+      // Tier 1 BHD 严格禁止回退 HTML
+      if (tier1Rule?.id === 'bhd') {
+        return { site, hits: [], error: 'BeyondHD (BHD) 属高安全级别大站，已禁止回退 Cookie / HTML 抓取，请检查 API Key 是否有效或是否触发风控', channel: 'api' as const };
+      }
       // JSON 不通且站点强依赖 API Key：继续请求 HTML 只会拿到空壳，直接给可操作原因
       if (requiresApiToken(site) && !site.token?.trim() && !site.webToken?.trim()) {
         return { site, hits: [] as SearchHit[], error: '该站检索需要 API Key，请在站点编辑里填写「Token / API Key」后重试' };
@@ -2529,8 +2593,16 @@ export async function searchSites(
         return { site, hits: [] as SearchHit[], error: '该站检索需要 API Key，但当前填写的「Token / API Key」未通过鉴权（HTTP 401/403），请检查 Key 是否过期或权限不足' };
       }
     }
+    // Tier 1 PTP / BTN / HDB 即使已填写凭据，也禁止进入通用 Cookie / HTML 抓取路径
+    if (tier1Rule) {
+      return {
+        site,
+        hits: [] as SearchHit[],
+        error: `${tier1Rule.name} 已收紧为仅 API 模式，已拦截 Cookie / HTML 抓取；请使用官方 API 客户端检索`,
+      };
+    }
     try {
-      let response = await fetchWithCookie(site, url, limited);
+      let response = await fetchWithCookie(site, url, siteHttp);
       if (!response.ok) return { site, hits: [] as SearchHit[], error: `HTTP ${response.status}` };
       const accessError = pageAccessError(response.text);
       if (accessError) return { site, hits: [] as SearchHit[], error: accessError };
@@ -2538,7 +2610,7 @@ export async function searchSites(
       if (isKeepfrds(site) && hits.length === 0 && /\s/.test(keyword.trim())) {
         const exact = new URL(url);
         exact.searchParams.set('search_mode', '2');
-        response = await fetchWithCookie(site, exact.href, limited);
+        response = await fetchWithCookie(site, exact.href, siteHttp);
         if (!response.ok) return { site, hits, error: `FRDS 准确模式重试失败（HTTP ${response.status}）` };
         const retryAccessError = pageAccessError(response.text);
         if (retryAccessError) return { site, hits, error: retryAccessError };
@@ -2550,7 +2622,7 @@ export async function searchSites(
       if (hits.length === 0 && family === 'nexusphp' && !isKeepfrds(site) && /\/torrents\.php(?:\?|$)/i.test(url)) {
         const browse = `${siteOrigin(site)}/browse.php?search=${encodeURIComponent(keyword)}`;
         try {
-          const retry = await fetchWithCookie(site, browse, limited);
+          const retry = await fetchWithCookie(site, browse, siteHttp);
           if (retry.ok && !pageAccessError(retry.text)) {
             const retryHits = parseSearchResults(site, retry.text);
             if (retryHits.length > 0) hits = retryHits;
@@ -2623,6 +2695,7 @@ export async function searchSites(
     siteId: item.site.id,
     hits: item.hits.length,
     error: item.error,
+    channel: ('channel' in item && item.channel === 'api') ? 'api' : 'html',
   }));
   return { hits, errors, outcomes };
 }
@@ -2633,6 +2706,8 @@ export interface SearchOutcome {
   /** 该站解析出的原始命中数（本地复核前） */
   hits: number;
   error: string | null;
+  /** 实际检索通道：api（官方/JSON 接口）或 html（网页抓取） */
+  channel?: 'api' | 'html';
 }
 
 /**
@@ -3582,7 +3657,20 @@ async function fetchCinemageddonStats(site: StoredSite, http: HttpExecutor): Pro
 }
 
 /** 汇总读取单站统计：首页发现 uid → userdetails.php 解析 → 按站点档案读做种 */
-export async function fetchSiteStats(site: StoredSite, http: HttpExecutor): Promise<SiteStats> {
+export async function fetchSiteStats(site: StoredSite, rawHttp: HttpExecutor): Promise<SiteStats> {
+  // Tier 1 高安全大站硬性仅 API 模式，严禁无凭据读取 Cookie / HTML
+  const tier1Error = tier1MissingApiMessage(site);
+  if (tier1Error) throw new Error(tier1Error);
+  const tier1Rule = matchTier1Rule(site);
+  const http = withSiteGuard(rawHttp, siteGuardKey(site), { minIntervalMs: DEFAULT_MIN_INTERVAL_MS });
+  if (tier1Rule?.id === 'btn') return btnApiUserInfo(site, http);
+  // PTP / HDB / BHD：搜索始终 100% 强制官方 API；
+  // 统计页仅在用户主动配置了 Cookie 时允许手动低频读取（受 >=5s 节流 + 熔断保护），
+  // 未填 Cookie 的纯 API 用户返回友好状态，不报红错
+  if (tier1Rule && !site.cookie?.trim()) {
+    return { updatedAt: Date.now(), level: '仅 API 搜索' };
+  }
+
   const family = trackerFamily(site);
   if (!family) throw new Error(unsupportedQueryReason(site));
   // Safari 扩展页 fetch 不带浏览器 Cookie：没有任何本地凭据时，
